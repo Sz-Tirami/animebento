@@ -6,7 +6,7 @@ import type {
   CharacterSectionGroup,
   VoiceActorEntity,
 } from '../types/schema';
-import { normalizeBangumiImageUrl } from '../services/bangumi';
+import { normalizeBangumiImageUrl, resolveCoverSrc } from '../services/bangumi';
 import { isSafeImageUrl } from './imageCompress';
 import { MAX_CANVAS_PIXELS, computeSafeCanvasScale } from './rankingCanvasExport';
 
@@ -17,17 +17,18 @@ export const POSTER_MAX_CHARACTERS = 8;
 export const POSTER_FILENAME = 'animebento-profile.png';
 
 const DEFAULT_IMAGE_TIMEOUT_MS = 5000;
+const CARD_RADIUS = 28;
 const OUTER_PAD_X = 36;
 const OUTER_PAD_TOP = 36;
-const OUTER_PAD_BOTTOM = 28;
-const SECTION_GAP = 22;
-const SECTION_PAD_X = 24;
-const SECTION_PAD_Y = 22;
+const OUTER_PAD_BOTTOM = 30;
+const SECTION_GAP = 26;
+const SECTION_PAD_X = 28;
+const SECTION_PAD_Y = 26;
 const CONTENT_WIDTH = POSTER_LOGICAL_WIDTH - OUTER_PAD_X * 2;
 const INNER_WIDTH = CONTENT_WIDTH - SECTION_PAD_X * 2;
 
 const HERO_AVATAR_SIZE = 124;
-const HERO_STAT_HEIGHT = 76;
+const HERO_STAT_HEIGHT = 82;
 const HERO_STAT_GAP = 14;
 
 const ANIME_HEADER_HEIGHT = 48;
@@ -36,16 +37,16 @@ const ANIME_CARD_WIDTH = Math.floor(
   (INNER_WIDTH - ANIME_CARD_GAP * (POSTER_ANIME_COLUMNS - 1)) / POSTER_ANIME_COLUMNS,
 );
 const ANIME_COVER_HEIGHT = Math.round(ANIME_CARD_WIDTH * 1.32);
-const ANIME_TITLE_BAR_HEIGHT = 58;
+const ANIME_TITLE_BAR_HEIGHT = 64;
 const ANIME_CARD_HEIGHT = ANIME_COVER_HEIGHT + ANIME_TITLE_BAR_HEIGHT;
 const ANIME_EMPTY_HEIGHT = 96;
 
 const CHAR_HEADER_HEIGHT = 48;
 const CHAR_BADGE_DIAMETER = 96;
-const CHAR_LABEL_HEIGHT = 44;
-const CHAR_EMPTY_HEIGHT = 90;
+const CHAR_LABEL_HEIGHT = 46;
+const CHAR_EMPTY_HEIGHT = 92;
 
-const FOOTER_HEIGHT = 60;
+const FOOTER_HEIGHT = 56;
 
 const FONT_STACK =
   "'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif";
@@ -66,6 +67,7 @@ export interface PosterAnimeCardItem {
   id: string;
   name: string;
   coverUrl?: string;
+  review?: string;
   remark?: string;
   badgeText?: string;
   coverFit?: AnimeEntity['coverFit'];
@@ -133,6 +135,23 @@ export interface CropRect {
   sy: number;
   sw: number;
   sh: number;
+}
+
+interface PosterPalette {
+  bgStart: string;
+  bgMid: string;
+  bgEnd: string;
+  dotColor: string;
+  surface: string;
+  surfaceSoft: string;
+  innerHighlight: string;
+  border: string;
+  textPrimary: string;
+  textSecondary: string;
+  textMuted: string;
+  accent: string;
+  accentSoft: string;
+  accentBorder: string;
 }
 
 /**
@@ -239,7 +258,7 @@ export function computeBentoPosterLayout(
     HERO_AVATAR_SIZE,
     54 + (bioLines > 0 ? bioLines * 24 + 10 : 0) + (chipRowCount > 0 ? chipRowCount * 32 + 8 : 0),
   );
-  const heroHeight = SECTION_PAD_Y * 2 + heroHeaderContentHeight + 22 + HERO_STAT_HEIGHT;
+  const heroHeight = SECTION_PAD_Y * 2 + heroHeaderContentHeight + 24 + HERO_STAT_HEIGHT;
 
   // 最高档精选番剧区：固定取 animeTierWall.tiers[0]，最多展示 12 部（4 列）
   const rawTopEntries = topTier?.entries ?? [];
@@ -254,6 +273,7 @@ export function computeBentoPosterLayout(
       id: entity.id,
       name: entity.name,
       coverUrl: entity.coverUrl,
+      review: entry.review?.trim() || undefined,
       remark: entry.remark?.trim() || undefined,
       badgeText: entity.customBadge?.trim() || entity.mediaFormat || undefined,
       coverFit: entity.coverFit,
@@ -267,7 +287,7 @@ export function computeBentoPosterLayout(
     animeRows === 0
       ? ANIME_EMPTY_HEIGHT
       : animeRows * ANIME_CARD_HEIGHT + (animeRows - 1) * ANIME_CARD_GAP;
-  const topAnimeHeight = SECTION_PAD_Y * 2 + ANIME_HEADER_HEIGHT + 12 + animeGridBodyHeight;
+  const topAnimeHeight = SECTION_PAD_Y * 2 + ANIME_HEADER_HEIGHT + 14 + animeGridBodyHeight;
   const usedGridWidth =
     POSTER_ANIME_COLUMNS * ANIME_CARD_WIDTH + (POSTER_ANIME_COLUMNS - 1) * ANIME_CARD_GAP;
   const gridOffsetX = OUTER_PAD_X + SECTION_PAD_X + Math.floor((INNER_WIDTH - usedGridWidth) / 2);
@@ -292,13 +312,13 @@ export function computeBentoPosterLayout(
   const charItems = validCharItems.slice(0, POSTER_MAX_CHARACTERS);
   const charOverflow = Math.max(0, validCharItems.length - POSTER_MAX_CHARACTERS);
   const charBodyHeight =
-    charItems.length === 0 ? CHAR_EMPTY_HEIGHT : CHAR_BADGE_DIAMETER + 12 + CHAR_LABEL_HEIGHT;
-  const charactersHeight = SECTION_PAD_Y * 2 + CHAR_HEADER_HEIGHT + 14 + charBodyHeight;
+    charItems.length === 0 ? CHAR_EMPTY_HEIGHT : CHAR_BADGE_DIAMETER + 14 + CHAR_LABEL_HEIGHT;
+  const charactersHeight = SECTION_PAD_Y * 2 + CHAR_HEADER_HEIGHT + 16 + charBodyHeight;
 
   const heroY = OUTER_PAD_TOP;
   const topAnimeY = heroY + heroHeight + SECTION_GAP;
   const charactersY = topAnimeY + topAnimeHeight + SECTION_GAP;
-  const footerY = charactersY + charactersHeight + 18;
+  const footerY = charactersY + charactersHeight + SECTION_GAP;
   const logicalHeight = footerY + FOOTER_HEIGHT + OUTER_PAD_BOTTOM;
 
   return {
@@ -442,14 +462,6 @@ function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-function isBangumiHost(url: string): boolean {
-  try {
-    return new URL(url).hostname.toLowerCase() === 'lain.bgm.tv';
-  } catch {
-    return false;
-  }
-}
-
 function drawCroppedImage(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
@@ -509,7 +521,11 @@ async function fetchImageAsObjectUrl(
   }, timeoutMs);
 
   try {
-    const res = await fetchImpl(url, { mode: 'cors', signal: controller.signal });
+    const init: RequestInit = {
+      signal: controller.signal,
+      ...(/^https?:\/\//i.test(url) ? { mode: 'cors' } : {}),
+    };
+    const res = await fetchImpl(url, init);
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }
@@ -536,7 +552,7 @@ async function preloadPosterImages(
   const objectUrls: string[] = [];
   const timeoutMs = options.imageTimeoutMs ?? DEFAULT_IMAGE_TIMEOUT_MS;
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
-  const proxyPrefix = options.imageProxyPrefix?.trim() || '';
+  const proxyPrefix = options.imageProxyPrefix?.trim() || undefined;
 
   await Promise.all(
     entries.map(async ({ key, url }) => {
@@ -553,10 +569,11 @@ async function preloadPosterImages(
         return;
       }
 
-      const normalizedUrl = normalizeBangumiImageUrl(rawUrl, 400);
-      const candidates = [normalizedUrl];
-      if (proxyPrefix && /^https?:\/\//i.test(normalizedUrl) && !isBangumiHost(normalizedUrl)) {
-        candidates.push(`${proxyPrefix}${encodeURIComponent(normalizedUrl)}`);
+      const resolvedUrl = resolveCoverSrc(rawUrl, 400, proxyPrefix);
+      const fallbackDirectUrl = normalizeBangumiImageUrl(rawUrl, 400);
+      const candidates = [resolvedUrl];
+      if (fallbackDirectUrl && fallbackDirectUrl !== resolvedUrl) {
+        candidates.push(fallbackDirectUrl);
       }
 
       for (const candidate of candidates) {
@@ -567,7 +584,7 @@ async function preloadPosterImages(
           images.set(key, img);
           return;
         } catch {
-          // 单图失败静默尝试下一个候选或降级为兜底
+          // 单图失败静默尝试下一个候选或降级为兜底卡
         }
       }
     }),
@@ -576,13 +593,16 @@ async function preloadPosterImages(
   return { images, objectUrls };
 }
 
-function getPosterPalette(isDark: boolean, accent: string) {
+function getPosterPalette(isDark: boolean, accent: string): PosterPalette {
   if (isDark) {
     return {
-      bgStart: '#0f172a',
+      bgStart: '#0b1120',
+      bgMid: '#131834',
       bgEnd: '#1e1b4b',
-      surface: '#1e293b',
-      surfaceSoft: '#0f172a',
+      dotColor: 'rgba(148, 163, 184, 0.14)',
+      surface: 'rgba(22, 32, 54, 0.74)',
+      surfaceSoft: 'rgba(15, 23, 42, 0.62)',
+      innerHighlight: 'rgba(255, 255, 255, 0.06)',
       border: 'rgba(148, 163, 184, 0.24)',
       textPrimary: '#f8fafc',
       textSecondary: '#cbd5e1',
@@ -594,10 +614,13 @@ function getPosterPalette(isDark: boolean, accent: string) {
   }
   return {
     bgStart: '#f8fafc',
-    bgEnd: '#eef2ff',
-    surface: '#ffffff',
-    surfaceSoft: '#f8fafc',
-    border: 'rgba(15, 23, 42, 0.1)',
+    bgMid: '#f1f5ff',
+    bgEnd: '#fdf2f8',
+    dotColor: 'rgba(100, 116, 139, 0.14)',
+    surface: 'rgba(255, 255, 255, 0.78)',
+    surfaceSoft: 'rgba(248, 250, 252, 0.84)',
+    innerHighlight: 'rgba(255, 255, 255, 0.92)',
+    border: 'rgba(15, 23, 42, 0.09)',
     textPrimary: '#0f172a',
     textSecondary: '#475569',
     textMuted: '#64748b',
@@ -605,6 +628,86 @@ function getPosterPalette(isDark: boolean, accent: string) {
     accentSoft: hexToRgba(accent, 0.12),
     accentBorder: hexToRgba(accent, 0.42),
   };
+}
+
+function drawSubtleDotMatrix(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  color: string,
+): void {
+  const step = 32;
+  const r = 1.2;
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let y = 16; y < height; y += step) {
+    for (let x = 16; x < width; x += step) {
+      ctx.moveTo(x + r, y);
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+    }
+  }
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawAmbientOrb(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  color: string,
+): void {
+  ctx.save();
+  if (typeof ctx.createRadialGradient === 'function') {
+    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+    grad.addColorStop(0, color);
+    grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = grad;
+  } else {
+    ctx.fillStyle = color;
+  }
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawGlassCard(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number,
+  palette: PosterPalette,
+  isDark: boolean,
+): void {
+  ctx.save();
+  ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.36)' : 'rgba(15, 23, 42, 0.08)';
+  ctx.shadowBlur = isDark ? 28 : 24;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 10;
+  drawRoundedRectPath(ctx, x, y, width, height, radius);
+  ctx.fillStyle = palette.surface;
+  ctx.fill();
+  ctx.restore();
+
+  // 1px 细描边
+  ctx.save();
+  drawRoundedRectPath(ctx, x, y, width, height, radius);
+  ctx.strokeStyle = palette.border;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // 内缘微弱高光
+  if (width > 4 && height > 4) {
+    drawRoundedRectPath(ctx, x + 1, y + 1, width - 2, height - 2, Math.max(0, radius - 1));
+    ctx.strokeStyle = palette.innerHighlight;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawPill(
@@ -644,7 +747,7 @@ function drawPill(
 }
 
 /**
- * 纯原生 HTML5 Canvas 2D 渲染 Bento 主页概览分享海报（固定逻辑宽 1080px，严守 16M 像素上限）。
+ * 纯原生 HTML5 Canvas 2D 渲染精致 Bento 卡片风个人主页分享海报（固定逻辑宽 1080px，严守 16M 像素上限）。
  */
 export async function renderBentoPosterToCanvas(
   data: AnimeBentoData,
@@ -711,40 +814,50 @@ export async function renderBentoPosterToCanvas(
     const accent = isSafeAccentHex(data.theme.accentColor);
     const palette = getPosterPalette(isDark, accent);
 
-    // 整体柔和渐变背景
+    // 柔和浅/深渐变背景
     const bgGradient = ctx.createLinearGradient(0, 0, layout.logicalWidth, layout.logicalHeight);
     bgGradient.addColorStop(0, palette.bgStart);
+    bgGradient.addColorStop(0.52, palette.bgMid);
     bgGradient.addColorStop(1, palette.bgEnd);
     ctx.fillStyle = bgGradient;
     ctx.fillRect(0, 0, layout.logicalWidth, layout.logicalHeight);
 
-    // 右上角轻柔主题光晕
-    ctx.save();
-    ctx.fillStyle = hexToRgba(accent, isDark ? 0.14 : 0.08);
-    ctx.beginPath();
-    ctx.arc(layout.logicalWidth - 80, 60, 220, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    // 微弱点阵氛围与光晕
+    drawSubtleDotMatrix(ctx, layout.logicalWidth, layout.logicalHeight, palette.dotColor);
+    drawAmbientOrb(ctx, layout.logicalWidth - 110, 90, 320, hexToRgba(accent, isDark ? 0.22 : 0.14));
+    drawAmbientOrb(
+      ctx,
+      110,
+      Math.max(460, layout.logicalHeight * 0.56),
+      290,
+      isDark ? 'rgba(99, 102, 241, 0.16)' : 'rgba(99, 102, 241, 0.11)',
+    );
+    drawAmbientOrb(
+      ctx,
+      layout.logicalWidth - 140,
+      layout.logicalHeight - 120,
+      260,
+      hexToRgba(accent, isDark ? 0.12 : 0.08),
+    );
 
-    // ==================== 1. 顶部痛板名片区 ====================
+    // ==================== 1. Hero 名片卡 ====================
     const heroX = layout.contentX;
     const heroY = layout.hero.y;
     const heroW = layout.contentWidth;
     const heroH = layout.hero.height;
 
-    drawRoundedRectPath(ctx, heroX, heroY, heroW, heroH, 24);
-    ctx.fillStyle = palette.surface;
-    ctx.fill();
-    ctx.strokeStyle = palette.border;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    drawGlassCard(ctx, heroX, heroY, heroW, heroH, CARD_RADIUS, palette, isDark);
 
-    // 顶部细强调色条
+    // 顶部细强调渐变条
     ctx.save();
-    drawRoundedRectPath(ctx, heroX, heroY, heroW, heroH, 24);
+    drawRoundedRectPath(ctx, heroX, heroY, heroW, heroH, CARD_RADIUS);
     ctx.clip();
-    ctx.fillStyle = accent;
-    ctx.fillRect(heroX, heroY, heroW, 6);
+    const topBarGrad = ctx.createLinearGradient(heroX, heroY, heroX + heroW, heroY);
+    topBarGrad.addColorStop(0, accent);
+    topBarGrad.addColorStop(0.65, hexToRgba(accent, 0.65));
+    topBarGrad.addColorStop(1, isDark ? 'rgba(99, 102, 241, 0.45)' : 'rgba(99, 102, 241, 0.28)');
+    ctx.fillStyle = topBarGrad;
+    ctx.fillRect(heroX, heroY, heroW, 5);
     ctx.restore();
 
     // 头像圆框
@@ -754,10 +867,10 @@ export async function renderBentoPosterToCanvas(
 
     ctx.save();
     ctx.beginPath();
-    ctx.arc(avatarCx, avatarCy, avatarR + 4, 0, Math.PI * 2);
+    ctx.arc(avatarCx, avatarCy, avatarR + 5, 0, Math.PI * 2);
     ctx.fillStyle = palette.accentSoft;
     ctx.fill();
-    ctx.strokeStyle = accent;
+    ctx.strokeStyle = hexToRgba(accent, 0.8);
     ctx.lineWidth = 2.5;
     ctx.stroke();
     ctx.restore();
@@ -796,27 +909,37 @@ export async function renderBentoPosterToCanvas(
     let infoCursorY = heroY + SECTION_PAD_Y + 6;
 
     const nicknameFont = `800 34px ${FONT_STACK}`;
-    ctx.font = nicknameFont;
-    ctx.fillStyle = palette.textPrimary;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
     const badgeLabel = `${data.profile.otakuSinceYear} 入宅 · 宅龄 ${layout.hero.otakuAge} 年`;
     ctx.font = `700 14px ${FONT_STACK}`;
     const badgeEstW = ctx.measureText(badgeLabel).width + 26;
     ctx.font = nicknameFont;
-    const nicknameText = truncateText(ctx, data.profile.nickname || '二次元同好', infoMaxW - badgeEstW - 18);
+    ctx.fillStyle = palette.textPrimary;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    const nicknameText = truncateText(
+      ctx,
+      data.profile.nickname || '二次元同好',
+      infoMaxW - badgeEstW - 18,
+    );
     ctx.fillText(nicknameText, infoX, infoCursorY);
     const nickW = ctx.measureText(nicknameText).width;
 
-    drawPill(ctx, badgeLabel, Math.min(infoX + nickW + 16, infoX + infoMaxW - badgeEstW), infoCursorY + 6, 28, {
-      fill: accent,
-      textColor: '#ffffff',
-      font: `700 14px ${FONT_STACK}`,
-      padX: 13,
-    });
+    drawPill(
+      ctx,
+      badgeLabel,
+      Math.min(infoX + nickW + 16, infoX + infoMaxW - badgeEstW),
+      infoCursorY + 6,
+      28,
+      {
+        fill: accent,
+        textColor: '#ffffff',
+        font: `700 14px ${FONT_STACK}`,
+        padX: 13,
+      },
+    );
     infoCursorY += 48;
 
-    // 个人签名
+    // 个人简介
     if (data.profile.bio?.trim()) {
       ctx.font = `500 16px ${FONT_STACK}`;
       ctx.fillStyle = palette.textSecondary;
@@ -829,7 +952,7 @@ export async function renderBentoPosterToCanvas(
       infoCursorY += bioLines.length * 24 + 10;
     }
 
-    // 声优控与个人标签胶囊
+    // 声优与个人标签胶囊
     const chipItems: Array<{ label: string; highlight: boolean }> = [
       ...layout.hero.favoriteVoiceActors.map((va) => ({
         label: `声优控 · ${va.name}`,
@@ -860,7 +983,7 @@ export async function renderBentoPosterToCanvas(
           chipY += chipHeight + 6;
         }
         const drawnW = drawPill(ctx, text, chipX, chipY, chipHeight, {
-          fill: chip.highlight ? palette.surfaceSoft : 'transparent',
+          fill: chip.highlight ? palette.accentSoft : palette.surfaceSoft,
           stroke: chip.highlight ? palette.accentBorder : palette.border,
           textColor: chip.highlight ? palette.textPrimary : palette.textSecondary,
           font,
@@ -870,50 +993,44 @@ export async function renderBentoPosterToCanvas(
       }
     }
 
-    // 4 项宅度统计卡
+    // 4 项 Bento 统计小卡
     const statsY = heroY + heroH - SECTION_PAD_Y - HERO_STAT_HEIGHT;
     const statW = Math.floor(
       (INNER_WIDTH - HERO_STAT_GAP * (layout.hero.stats.length - 1)) / layout.hero.stats.length,
     );
     layout.hero.stats.forEach((stat, idx) => {
       const sx = heroX + SECTION_PAD_X + idx * (statW + HERO_STAT_GAP);
-      drawRoundedRectPath(ctx, sx, statsY, statW, HERO_STAT_HEIGHT, 16);
+      drawRoundedRectPath(ctx, sx, statsY, statW, HERO_STAT_HEIGHT, 18);
       ctx.fillStyle = palette.surfaceSoft;
       ctx.fill();
       ctx.strokeStyle = palette.border;
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      // 左侧小色点
-      ctx.beginPath();
-      ctx.arc(sx + 20, statsY + HERO_STAT_HEIGHT / 2, 5, 0, Math.PI * 2);
-      ctx.fillStyle = accent;
+      // 左侧柔和竖条强调色
+      drawRoundedRectPath(ctx, sx + 14, statsY + 20, 4, HERO_STAT_HEIGHT - 40, 2);
+      ctx.fillStyle = hexToRgba(accent, 0.85);
       ctx.fill();
 
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.fillStyle = palette.textPrimary;
-      ctx.font = `800 26px ${FONT_STACK}`;
-      ctx.fillText(String(stat.value), sx + 36, statsY + 14);
+      ctx.font = `800 28px ${FONT_STACK}`;
+      ctx.fillText(String(stat.value), sx + 30, statsY + 14);
 
       ctx.fillStyle = palette.textSecondary;
       ctx.font = `600 13px ${FONT_STACK}`;
-      ctx.fillText(truncateText(ctx, stat.label, statW - 48), sx + 36, statsY + 46);
+      ctx.fillText(truncateText(ctx, stat.label, statW - 42), sx + 30, statsY + 50);
     });
 
-    // ==================== 2. 最高档精选番剧区 ====================
+    // ==================== 2. Top 精选番剧卡 ====================
     const animeX = layout.contentX;
     const animeY = layout.topAnime.y;
     const animeW = layout.contentWidth;
     const animeH = layout.topAnime.height;
     const tierColor = isSafeAccentHex(layout.topAnime.tier?.color || accent);
 
-    drawRoundedRectPath(ctx, animeX, animeY, animeW, animeH, 24);
-    ctx.fillStyle = palette.surface;
-    ctx.fill();
-    ctx.strokeStyle = palette.border;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    drawGlassCard(ctx, animeX, animeY, animeW, animeH, CARD_RADIUS, palette, isDark);
 
     // 分区标题
     drawRoundedRectPath(ctx, animeX + SECTION_PAD_X, animeY + SECTION_PAD_Y + 6, 6, 26, 3);
@@ -925,8 +1042,8 @@ export async function renderBentoPosterToCanvas(
     ctx.fillStyle = palette.textPrimary;
     ctx.font = `800 22px ${FONT_STACK}`;
     const tierTitle = layout.topAnime.tier
-      ? `${layout.topAnime.tier.label} 最高档精选番剧`
-      : '最高档精选番剧';
+      ? `${layout.topAnime.tier.label} Top 精选番剧`
+      : 'Top 精选番剧';
     ctx.fillText(tierTitle, animeX + SECTION_PAD_X + 18, animeY + SECTION_PAD_Y + 19);
     const tierTitleWidth = ctx.measureText(tierTitle).width;
 
@@ -970,7 +1087,7 @@ export async function renderBentoPosterToCanvas(
       padX: 11,
     });
 
-    const animeGridStartY = animeY + SECTION_PAD_Y + ANIME_HEADER_HEIGHT + 12;
+    const animeGridStartY = animeY + SECTION_PAD_Y + ANIME_HEADER_HEIGHT + 14;
     if (layout.topAnime.items.length === 0) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -987,15 +1104,18 @@ export async function renderBentoPosterToCanvas(
         const ch = layout.topAnime.cardHeight;
         const coverH = layout.topAnime.coverHeight;
 
-        drawRoundedRectPath(ctx, cx, cy, cw, ch, 14);
+        ctx.save();
+        ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.28)' : 'rgba(15, 23, 42, 0.06)';
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 5;
+        drawRoundedRectPath(ctx, cx, cy, cw, ch, 18);
         ctx.fillStyle = palette.surfaceSoft;
         ctx.fill();
-        ctx.strokeStyle = palette.border;
-        ctx.lineWidth = 1;
-        ctx.stroke();
+        ctx.restore();
 
         ctx.save();
-        drawRoundedRectPath(ctx, cx, cy, cw, ch, 14);
+        drawRoundedRectPath(ctx, cx, cy, cw, ch, 18);
         ctx.clip();
 
         const loadedImg = images.get(`anime:${item.id}`);
@@ -1039,43 +1159,45 @@ export async function renderBentoPosterToCanvas(
           });
         }
 
-        // 底部标题条
-        ctx.fillStyle = palette.surface;
+        // 底部标题与评语/备注条（绝不重叠）
+        ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.92)';
         ctx.fillRect(cx, cy + coverH, cw, ch - coverH);
 
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
         ctx.fillStyle = palette.textPrimary;
         ctx.font = `700 14px ${FONT_STACK}`;
-        if (item.remark) {
-          ctx.fillText(truncateText(ctx, item.name, cw - 18), cx + 9, cy + coverH + 10);
+        const teaserText = item.review || item.remark;
+        if (teaserText) {
+          ctx.fillText(truncateText(ctx, item.name, cw - 20), cx + 10, cy + coverH + 11);
           ctx.fillStyle = palette.textMuted;
           ctx.font = `500 12px ${FONT_STACK}`;
-          ctx.fillText(truncateText(ctx, item.remark, cw - 18), cx + 9, cy + coverH + 32);
+          ctx.fillText(truncateText(ctx, teaserText, cw - 20), cx + 10, cy + coverH + 35);
         } else {
-          const lines = wrapTextLines(ctx, item.name, cw - 18, 2);
+          const lines = wrapTextLines(ctx, item.name, cw - 20, 2);
           lines.forEach((line, lIdx) => {
-            ctx.fillText(line, cx + 9, cy + coverH + 10 + lIdx * 19);
+            ctx.fillText(line, cx + 10, cy + coverH + 12 + lIdx * 20);
           });
         }
 
         ctx.restore();
+
+        // 卡片 1px 细描边
+        drawRoundedRectPath(ctx, cx, cy, cw, ch, 18);
+        ctx.strokeStyle = palette.border;
+        ctx.lineWidth = 1;
+        ctx.stroke();
       });
     }
 
-    // ==================== 3. 本命角色徽章带 ====================
+    // ==================== 3. 本命角色徽章卡 ====================
     const charX = layout.contentX;
     const charY = layout.characters.y;
     const charW = layout.contentWidth;
     const charH = layout.characters.height;
     const sectionAccent = isSafeAccentHex(layout.characters.section?.color || accent);
 
-    drawRoundedRectPath(ctx, charX, charY, charW, charH, 24);
-    ctx.fillStyle = palette.surface;
-    ctx.fill();
-    ctx.strokeStyle = palette.border;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    drawGlassCard(ctx, charX, charY, charW, charH, CARD_RADIUS, palette, isDark);
 
     drawRoundedRectPath(ctx, charX + SECTION_PAD_X, charY + SECTION_PAD_Y + 6, 6, 26, 3);
     ctx.fillStyle = sectionAccent;
@@ -1086,8 +1208,8 @@ export async function renderBentoPosterToCanvas(
     ctx.fillStyle = palette.textPrimary;
     ctx.font = `800 22px ${FONT_STACK}`;
     const charTitle = layout.characters.section
-      ? `${layout.characters.section.label} 本命角色徽章带`
-      : '本命角色徽章带';
+      ? `${layout.characters.section.label} 本命角色徽章`
+      : '本命角色徽章';
     ctx.fillText(charTitle, charX + SECTION_PAD_X + 18, charY + SECTION_PAD_Y + 19);
 
     let charRightX = charX + charW - SECTION_PAD_X;
@@ -1119,7 +1241,7 @@ export async function renderBentoPosterToCanvas(
       padX: 11,
     });
 
-    const charBodyStartY = charY + SECTION_PAD_Y + CHAR_HEADER_HEIGHT + 14;
+    const charBodyStartY = charY + SECTION_PAD_Y + CHAR_HEADER_HEIGHT + 16;
     if (layout.characters.items.length === 0) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -1135,10 +1257,10 @@ export async function renderBentoPosterToCanvas(
         const cx = charX + SECTION_PAD_X + slotWidth * idx + slotWidth / 2;
         const cy = charBodyStartY + radius;
 
-        // 吧唧金属外环
+        // 吧唧外环
         ctx.save();
         ctx.beginPath();
-        ctx.arc(cx, cy, radius + 3.5, 0, Math.PI * 2);
+        ctx.arc(cx, cy, radius + 4, 0, Math.PI * 2);
         ctx.fillStyle = palette.surfaceSoft;
         ctx.fill();
         ctx.strokeStyle = hexToRgba(sectionAccent, 0.72);
@@ -1146,7 +1268,7 @@ export async function renderBentoPosterToCanvas(
         ctx.stroke();
         ctx.restore();
 
-        // 圆形裁剪 + 顶部对齐保头裁切
+        // 圆形裁剪 + 强制顶部对齐保头裁切 alignTop = true
         ctx.save();
         ctx.beginPath();
         ctx.arc(cx, cy, radius, 0, Math.PI * 2);
@@ -1161,7 +1283,7 @@ export async function renderBentoPosterToCanvas(
             cy - radius,
             layout.characters.badgeDiameter,
             layout.characters.badgeDiameter,
-            item.coverFit !== 'cover-center',
+            true,
           );
         } else {
           const paletteList = isDark ? FALLBACK_BG_DARK : FALLBACK_BG_LIGHT;
@@ -1185,7 +1307,15 @@ export async function renderBentoPosterToCanvas(
         if (typeof ctx.ellipse === 'function') {
           ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
           ctx.beginPath();
-          ctx.ellipse(cx - radius * 0.25, cy - radius * 0.45, radius * 0.55, radius * 0.28, -0.35, 0, Math.PI * 2);
+          ctx.ellipse(
+            cx - radius * 0.25,
+            cy - radius * 0.45,
+            radius * 0.55,
+            radius * 0.28,
+            -0.35,
+            0,
+            Math.PI * 2,
+          );
           ctx.fill();
         }
         ctx.restore();
@@ -1209,14 +1339,26 @@ export async function renderBentoPosterToCanvas(
       });
     }
 
-    // ==================== 4. 底部水印区 ====================
+    // ==================== 4. 页脚水印条 ====================
+    drawGlassCard(
+      ctx,
+      layout.contentX,
+      layout.footer.y,
+      layout.contentWidth,
+      layout.footer.height,
+      CARD_RADIUS,
+      palette,
+      isDark,
+    );
+
+    const appVersion = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '1.3.0';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = palette.textMuted;
     ctx.font = `600 14px ${FONT_STACK}`;
     const siteTitle = data.meta.title?.trim() || 'AnimeBento';
     ctx.fillText(
-      `${siteTitle} · ${exportDate} · Made with AnimeBento`,
+      `${siteTitle} · Made with AnimeBento v${appVersion} · ${exportDate}`,
       layout.logicalWidth / 2,
       layout.footer.y + layout.footer.height / 2,
     );

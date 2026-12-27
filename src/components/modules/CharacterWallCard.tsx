@@ -44,6 +44,7 @@ export interface CharacterWallCardProps {
   span?: BentoSpan;
   onOpenFramework?: (tab: 'anime' | 'character') => void;
   onOpenBatchCover?: (kindFilter: 'anime' | 'character') => void;
+  onOpenBatchCharacterSource?: () => void;
 }
 
 interface SelectedCharacter {
@@ -434,6 +435,7 @@ export function CharacterWallCard({
   span = 'full',
   onOpenFramework,
   onOpenBatchCover,
+  onOpenBatchCharacterSource,
 }: CharacterWallCardProps) {
   const { data, isEditMode, moveCharacterEntry, setCharacterWallConfig } = useAppStore();
   const { characterWall, catalog } = data;
@@ -547,6 +549,19 @@ export function CharacterWallCard({
     return missingIds.size;
   }, [catalog.characters, characterWall.sections]);
 
+  const missingCharacterSourceCount = useMemo(() => {
+    const missingIds = new Set<string>();
+    for (const section of characterWall.sections) {
+      for (const entry of section.entries) {
+        const character = catalog.characters[entry.characterId];
+        if (!character?.sourceWork?.trim() && !character?.sourceAnimeId?.trim()) {
+          missingIds.add(entry.characterId);
+        }
+      }
+    }
+    return missingIds.size;
+  }, [catalog.characters, characterWall.sections]);
+
   const isHalf = span === 'half';
   const cardGridClass = isHalf
     ? 'grid-cols-2 sm:grid-cols-3 gap-2.5'
@@ -650,6 +665,35 @@ export function CharacterWallCard({
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               <span>全息光效</span>
+            </button>
+          )}
+
+          {isEditMode && (
+            <button
+              type="button"
+              onClick={() => {
+                if (onOpenBatchCharacterSource) {
+                  onOpenBatchCharacterSource();
+                } else {
+                  window.dispatchEvent(new CustomEvent('animebento:open-batch-char-source'));
+                }
+              }}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              <Sparkles className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} aria-hidden="true" />
+              <span>批量补全出处</span>
+              {missingCharacterSourceCount > 0 && (
+                <span
+                  className="rounded-full px-1.5 text-[10px] font-bold text-white tabular-nums"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                >
+                  {missingCharacterSourceCount}
+                </span>
+              )}
             </button>
           )}
 

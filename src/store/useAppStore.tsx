@@ -15,6 +15,7 @@ import {
   type AnimeMediaFormat,
   type AnimeTierEntry,
   type AnimeTierWallConfig,
+  type AnnualWatchLogEntry,
   type BgmConfig,
   type CharacterEntity,
   type CharacterWallConfig,
@@ -131,6 +132,7 @@ export interface AppStoreContextValue extends AppState {
   ) => void;
   updateBgmConfig: (updater: Partial<BgmConfig> | ((prev: BgmConfig) => BgmConfig)) => void;
   updateProfileQuotes: (quotes: string[]) => void;
+  updateAnnualWatchLogs: (logs: AnnualWatchLogEntry[]) => void;
 }
 
 type AppAction =
@@ -1011,6 +1013,16 @@ export function AppProvider({ children, draftDebounceMs = 300 }: AppProviderProp
     [updateData],
   );
 
+  const updateAnnualWatchLogs = useCallback(
+    (logs: AnnualWatchLogEntry[]) => {
+      updateData((prev) => ({
+        ...prev,
+        annualWatchLogs: logs,
+      }));
+    },
+    [updateData],
+  );
+
   const value = useMemo<AppStoreContextValue>(
     () => ({
       ...state,
@@ -1033,6 +1045,7 @@ export function AppProvider({ children, draftDebounceMs = 300 }: AppProviderProp
       updateGuestbookConfig,
       updateBgmConfig,
       updateProfileQuotes,
+      updateAnnualWatchLogs,
     }),
     [
       state,
@@ -1055,10 +1068,15 @@ export function AppProvider({ children, draftDebounceMs = 300 }: AppProviderProp
       updateGuestbookConfig,
       updateBgmConfig,
       updateProfileQuotes,
+      updateAnnualWatchLogs,
     ],
   );
 
   return <AppStoreContext.Provider value={value}>{children}</AppStoreContext.Provider>;
+}
+
+export function useOptionalImageProxyPrefix(): string | undefined {
+  return useContext(AppStoreContext)?.data.meta.imageProxyPrefix;
 }
 
 export function useAppStore(): AppStoreContextValue {

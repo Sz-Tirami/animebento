@@ -11,6 +11,7 @@ import {
   type AnimeTierGroup,
   type AnimeTierKey,
   type AnnualAnimeEntry,
+  type AnnualWatchLogEntry,
   type BentoLayoutItem,
   type BentoModuleId,
   type BentoSpan,
@@ -53,6 +54,7 @@ import {
   isSafeMediaUrl,
   isSafeTwikooTarget,
   isValidGiscusRepo,
+  sanitizeImageProxyPrefix,
 } from '../utils/imageCompress';
 
 const WATCHING_SUFFIX_RE = /[（(]在看[)）]\s*$/;
@@ -93,6 +95,9 @@ const MAX_ANIME_TAGS = 20;
 const MAX_CUSTOM_BADGE_LEN = 16;
 const MAX_AVATAR_QUOTES = 30;
 const MAX_AVATAR_QUOTE_LEN = 120;
+const WATCH_LOG_YEAR_RE = /^\d{4}$/;
+const MAX_WATCH_LOG_SEASON_LEN = 20;
+const MAX_WATCH_LOG_REVIEW_LEN = 500;
 const GUESTBOOK_PROVIDERS: readonly GuestbookProvider[] = [
   'none',
   'waline',
@@ -391,8 +396,8 @@ function sanitizeMeta(raw: unknown): SiteMeta {
   } else {
     meta.hideEditButton = DEFAULT_META.hideEditButton;
   }
-  const imageProxyPrefix = asNonEmptyString(src.imageProxyPrefix);
-  if (imageProxyPrefix !== undefined && isSafeHttpsUrl(imageProxyPrefix)) {
+  const imageProxyPrefix = sanitizeImageProxyPrefix(src.imageProxyPrefix);
+  if (imageProxyPrefix !== undefined) {
     meta.imageProxyPrefix = imageProxyPrefix;
   }
   return meta;
@@ -599,7 +604,7 @@ function sanitizeLayout(raw: unknown): BentoLayoutItem[] {
     if (!seen.has(id)) {
       items.push({
         id,
-        enabled: id !== 'guestbook',
+        enabled: id !== 'guestbook' && id !== 'annualWatchLog',
         span: MODULE_META[id].defaultSpan,
       });
     }
@@ -876,6 +881,45 @@ function sanitizeCharacterWallEntries(
   return entries;
 }
 
+function sanitizeAnnualWatchLogs(
+  rawLogs: unknown,
+  catalog: Catalog,
+  tiers: readonly AnimeTierGroup[],
+): AnnualWatchLogEntry[] | undefined {
+  if (!Array.isArray(rawLogs)) return undefined;
+  const tierIds = new Set(tiers.map((tier) => tier.id));
+  const fallbackTierId = tiers[0]?.id ?? 's';
+  const seenIds = new Set<string>();
+  const result: AnnualWatchLogEntry[] = [];
+
+  for (const entry of rawLogs) {
+    if (!isRecord(entry)) continue;
+    const id = asNonEmptyString(entry.id);
+    if (!id || isPrototypePollutionKey(id) || seenIds.has(id)) continue;
+    const year = asNonEmptyString(entry.year);
+    if (!year || !WATCH_LOG_YEAR_RE.test(year)) continue;
+    const animeId = asNonEmptyString(entry.animeId);
+    if (!animeId || !Object.prototype.hasOwnProperty.call(catalog.anime, animeId)) continue;
+
+    seenIds.add(id);
+    const rawTierId = asNonEmptyString(entry.tierId);
+    const tierId = rawTierId && tierIds.has(rawTierId) ? rawTierId : fallbackTierId;
+
+    const clean: AnnualWatchLogEntry = { id, year, animeId, tierId };
+    const season = asNonEmptyString(entry.season);
+    if (season !== undefined) {
+      clean.season = Array.from(season).slice(0, MAX_WATCH_LOG_SEASON_LEN).join('');
+    }
+    const review = asNonEmptyString(entry.review);
+    if (review !== undefined) {
+      clean.review = Array.from(review).slice(0, MAX_WATCH_LOG_REVIEW_LEN).join('');
+    }
+    result.push(clean);
+  }
+
+  return result.length > 0 ? result : undefined;
+}
+
 function normalizeV2Payload(raw: Record<string, unknown>): AnimeBentoData {
   const catalog = sanitizeCatalog(raw.catalog);
   const meta = sanitizeMeta(raw.meta);
@@ -1043,6 +1087,12 @@ function normalizeV2Payload(raw: Record<string, unknown>): AnimeBentoData {
       ? requestedActiveId
       : (boards[0]?.id ?? '');
 
+  const annualWatchLogs = sanitizeAnnualWatchLogs(
+    raw.annualWatchLogs,
+    catalog,
+    animeTierWall.tiers,
+  );
+
   const normalized: AnimeBentoData = {
     schemaVersion: 2,
     meta,
@@ -1051,6 +1101,7 @@ function normalizeV2Payload(raw: Record<string, unknown>): AnimeBentoData {
     layout,
     catalog,
     annualAnime,
+    ...(annualWatchLogs !== undefined ? { annualWatchLogs } : {}),
     animeTierWall,
     characterWall,
     watchStatus: { watching, planToWatch },
@@ -1201,6 +1252,9 @@ export function serializeAnimeBentoData(data: AnimeBentoData): string {
     layout: normalized.layout,
     catalog: normalized.catalog,
     annualAnime: normalized.annualAnime,
+    ...(normalized.annualWatchLogs !== undefined && normalized.annualWatchLogs.length > 0
+      ? { annualWatchLogs: normalized.annualWatchLogs }
+      : {}),
     animeTierWall: normalized.animeTierWall,
     characterWall: normalized.characterWall,
     watchStatus: normalized.watchStatus,
@@ -1391,7 +1445,7 @@ export function migrateLegacyInitialData(legacy: LegacyFlatInitialData): AnimeBe
     theme: { ...DEFAULT_THEME },
     layout: MODULE_ORDER.map((id) => ({
       id,
-      enabled: id !== 'guestbook',
+      enabled: id !== 'guestbook' && id !== 'annualWatchLog',
       span: MODULE_META[id].defaultSpan,
     })),
     catalog,

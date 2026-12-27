@@ -49,6 +49,11 @@ const LazyBatchTagWizardModal = lazy(() =>
     default: m.BatchTagWizardModal,
   })),
 );
+const LazyBatchCharacterSourceModal = lazy(() =>
+  import('./components/editor/BatchCharacterSourceModal').then((m) => ({
+    default: m.BatchCharacterSourceModal,
+  })),
+);
 const LazyFrameworkManagerModal = lazy(() =>
   import('./components/editor/FrameworkManagerModal').then((m) => ({
     default: m.FrameworkManagerModal,
@@ -67,6 +72,16 @@ const LazyArchiveWatchingModal = lazy(() =>
 const LazyGuestbookCard = lazy(() =>
   import('./components/modules/GuestbookCard').then((m) => ({
     default: m.GuestbookCard,
+  })),
+);
+const LazyAnnualWatchLogCard = lazy(() =>
+  import('./components/modules/AnnualWatchLogCard').then((m) => ({
+    default: m.AnnualWatchLogCard,
+  })),
+);
+const LazyAnnualWatchLogEditorModal = lazy(() =>
+  import('./components/editor/AnnualWatchLogEditorModal').then((m) => ({
+    default: m.AnnualWatchLogEditorModal,
   })),
 );
 const LazyGuestbookConfigModal = lazy(() =>
@@ -106,11 +121,19 @@ function AnimeBentoShell({ h2lRankingSlot }: AppProps) {
   const [publishOpen, setPublishOpen] = useState(false);
   const [batchCoverOpen, setBatchCoverOpen] = useState(false);
   const [batchTagOpen, setBatchTagOpen] = useState(false);
+  const [batchCharSourceOpen, setBatchCharSourceOpen] = useState(false);
   const [batchCoverKindFilter, setBatchCoverKindFilter] = useState<MediaKind | 'all'>('all');
+
+  useEffect(() => {
+    const onOpen = () => setBatchCharSourceOpen(true);
+    window.addEventListener('animebento:open-batch-char-source', onOpen);
+    return () => window.removeEventListener('animebento:open-batch-char-source', onOpen);
+  }, []);
   const [frameworkModalTab, setFrameworkModalTab] = useState<'anime' | 'character' | null>(null);
   const [activeEditorModule, setActiveEditorModule] = useState<BentoModuleId | null>(null);
   const [archivingAnimeId, setArchivingAnimeId] = useState<string | null>(null);
   const [guestbookConfigOpen, setGuestbookConfigOpen] = useState(false);
+  const [annualWatchLogEditorOpen, setAnnualWatchLogEditorOpen] = useState(false);
 
   const missingCoverItems = useMemo(() => collectMissingCoverItems(data), [data]);
   const untaggedAnimeCount = useMemo(
@@ -344,9 +367,18 @@ function AnimeBentoShell({ h2lRankingSlot }: AppProps) {
               </Suspense>
             ) : undefined
           }
+          annualWatchLogSlot={
+            <Suspense fallback={null}>
+              <LazyAnnualWatchLogCard
+                onOpenEditor={isEditMode ? () => setAnnualWatchLogEditorOpen(true) : undefined}
+              />
+            </Suspense>
+          }
           onEditModule={(moduleId) => {
             if (moduleId === 'guestbook') {
               setGuestbookConfigOpen(true);
+            } else if (moduleId === 'annualWatchLog') {
+              setAnnualWatchLogEditorOpen(true);
             } else {
               setActiveEditorModule(moduleId);
             }
@@ -354,6 +386,7 @@ function AnimeBentoShell({ h2lRankingSlot }: AppProps) {
           onOpenFramework={(tab) => setFrameworkModalTab(tab)}
           onOpenBatchCover={(kindFilter) => openBatchCoverWizard(kindFilter)}
           onOpenBatchTag={() => setBatchTagOpen(true)}
+          onOpenBatchCharacterSource={() => setBatchCharSourceOpen(true)}
           onArchiveWatching={isEditMode ? setArchivingAnimeId : undefined}
         />
       </main>
@@ -416,6 +449,12 @@ function AnimeBentoShell({ h2lRankingSlot }: AppProps) {
         </Suspense>
       )}
 
+      {batchCharSourceOpen && (
+        <Suspense fallback={null}>
+          <LazyBatchCharacterSourceModal open onClose={() => setBatchCharSourceOpen(false)} />
+        </Suspense>
+      )}
+
       {batchCoverOpen && (
         <Suspense fallback={null}>
           <LazyBatchCoverWizardModal
@@ -439,6 +478,15 @@ function AnimeBentoShell({ h2lRankingSlot }: AppProps) {
       {guestbookConfigOpen && (
         <Suspense fallback={null}>
           <LazyGuestbookConfigModal open onClose={() => setGuestbookConfigOpen(false)} />
+        </Suspense>
+      )}
+
+      {annualWatchLogEditorOpen && (
+        <Suspense fallback={null}>
+          <LazyAnnualWatchLogEditorModal
+            open
+            onClose={() => setAnnualWatchLogEditorOpen(false)}
+          />
         </Suspense>
       )}
 

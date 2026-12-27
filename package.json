@@ -1,7 +1,7 @@
 {
   "name": "animebento",
   "private": true,
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "Pure-static, JSON-driven ACGN/anime personal Bento homepage & tier ranker",
   "license": "LicenseRef-MITNC-1.0",
   "repository": {
@@ -17,7 +17,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run build"
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "sync-covers": "node scripts/sync-covers.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

@@ -434,4 +434,47 @@ describe('GuestbookCard & GuestbookConfigModal (M14)', () => {
     expect(saved.giscusCategoryId).toBeUndefined();
     expect(screen.getByTestId('layout-flag')).toHaveTextContent('true');
   });
+
+  it('passes login: enable to Waline init and renders GRAVATAR_STR tip in GuestbookConfigModal (M22)', async () => {
+    const walineDestroy = vi.fn();
+    const walineInit = vi.fn(() => ({ destroy: walineDestroy }));
+    const walineLoader = vi.fn(async () => ({ init: walineInit }));
+
+    seedDraft((draft) => {
+      draft.guestbook = {
+        enabled: true,
+        provider: 'waline',
+        serverUrl: 'https://comments.example.com',
+        allowCustomAvatar: true,
+      };
+    });
+
+    const { unmount } = render(
+      <AppProvider>
+        <GuestbookCard themeMode="dark" walineLoader={walineLoader} />
+        <GuestbookConfigModal open onClose={vi.fn()} />
+      </AppProvider>,
+    );
+
+    expect(
+      screen.getByText(/GRAVATAR_STR=https:\/\/cravatar\.cn\/avatar\/\{\{mail\|md5\}\}/),
+    ).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(walineInit).toHaveBeenCalledTimes(1);
+    });
+    expect(walineLoader).toHaveBeenCalledTimes(1);
+    expect(walineInit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        serverURL: 'https://comments.example.com',
+        dark: true,
+        lang: 'zh-CN',
+        meta: ['nick', 'mail', 'link'],
+        login: 'enable',
+      }),
+    );
+
+    unmount();
+    expect(walineDestroy).toHaveBeenCalledTimes(1);
+  });
 });

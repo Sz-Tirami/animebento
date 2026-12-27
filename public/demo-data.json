@@ -65,6 +65,11 @@
       "id": "guestbook",
       "enabled": false,
       "span": "full"
+    },
+    {
+      "id": "annualWatchLog",
+      "enabled": false,
+      "span": "full"
     }
   ],
   "catalog": {

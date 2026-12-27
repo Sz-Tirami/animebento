@@ -634,7 +634,7 @@ describe('normalizeAnimeBentoData & serializeAnimeBentoData', () => {
   it('auto-appends disabled guestbook module to legacy layout and defaults enableHoloEffect to true', () => {
     const base = createFallbackData();
     const legacyLayout = base.layout.filter((item) => item.id !== 'guestbook');
-    expect(legacyLayout).toHaveLength(6);
+    expect(legacyLayout).toHaveLength(7);
 
     const raw = {
       ...base,
@@ -647,7 +647,6 @@ describe('normalizeAnimeBentoData & serializeAnimeBentoData', () => {
     const normalized = normalizeAnimeBentoData(raw);
     const guestbookItem = normalized.layout.find((item) => item.id === 'guestbook');
     expect(guestbookItem).toEqual({ id: 'guestbook', enabled: false, span: 'full' });
-    expect(normalized.layout[normalized.layout.length - 1]).toEqual(guestbookItem);
     expect(normalized.characterWall.enableHoloEffect).toBe(true);
 
     const withFalse = normalizeAnimeBentoData({
@@ -986,7 +985,7 @@ describe('normalizeAnimeBentoData & serializeAnimeBentoData', () => {
       ...base,
       meta: {
         ...base.meta,
-        imageProxyPrefix: 'https://proxy.example.com/?url=',
+        imageProxyPrefix: 'https://proxy.example.com/bgm/',
       },
       guestbook: {
         enabled: true,
@@ -994,7 +993,120 @@ describe('normalizeAnimeBentoData & serializeAnimeBentoData', () => {
         giscusRepo: 'owner-name/repo.name',
       },
     });
-    expect(safeNormalized.meta.imageProxyPrefix).toBe('https://proxy.example.com/?url=');
+    expect(safeNormalized.meta.imageProxyPrefix).toBe('https://proxy.example.com/bgm');
     expect(safeNormalized.guestbook?.giscusRepo).toBe('owner-name/repo.name');
+  });
+
+  it('v1.3: auto-appends disabled annualWatchLog, sanitizes imageProxyPrefix, and validates/serializes annualWatchLogs', () => {
+    const base = createFallbackData();
+    const v12Layout = base.layout.filter((item) => item.id !== 'annualWatchLog');
+    expect(v12Layout.some((item) => item.id === 'annualWatchLog')).toBe(false);
+
+    const withCatalog = {
+      ...base,
+      layout: v12Layout,
+      catalog: {
+        anime: {
+          'a-1': { id: 'a-1', kind: 'anime' as const, name: '2027 霸权番', coverUrl: 'covers/abc123456789.webp' },
+        },
+        characters: {},
+        voiceActors: {},
+      },
+      annualWatchLogs: [
+        {
+          id: 'log-1',
+          year: '2027',
+          season: `  ${'春'.repeat(25)}  `,
+          animeId: 'a-1',
+          tierId: 'tier-s',
+          review: `  ${'赞'.repeat(520)}  `,
+        },
+        {
+          id: 'log-1',
+          year: '2027',
+          animeId: 'a-1',
+          tierId: 'tier-a',
+        },
+        {
+          id: 'log-bad-year',
+          year: '27',
+          animeId: 'a-1',
+          tierId: 'tier-a',
+        },
+        {
+          id: 'log-orphan',
+          year: '2027',
+          animeId: 'missing-anime',
+          tierId: 'tier-a',
+        },
+        {
+          id: '',
+          year: '2027',
+          animeId: 'a-1',
+          tierId: 'tier-a',
+        },
+        {
+          id: 'log-bad-tier',
+          year: '2026',
+          animeId: 'a-1',
+          tierId: 'non-existent-tier',
+        },
+      ],
+    };
+
+    const normalized = normalizeAnimeBentoData(withCatalog);
+    expect(normalized.schemaVersion).toBe(2);
+    expect(normalized.catalog.anime['a-1'].coverUrl).toBe('covers/abc123456789.webp');
+    expect(normalized.layout[normalized.layout.length - 1]).toEqual({
+      id: 'annualWatchLog',
+      enabled: false,
+      span: 'full',
+    });
+
+    expect(normalized.annualWatchLogs).toHaveLength(2);
+    expect(normalized.annualWatchLogs?.[0]).toEqual({
+      id: 'log-1',
+      year: '2027',
+      season: '春'.repeat(20),
+      animeId: 'a-1',
+      tierId: 'tier-s',
+      review: '赞'.repeat(500),
+    });
+    expect(normalized.annualWatchLogs?.[1]).toEqual({
+      id: 'log-bad-tier',
+      year: '2026',
+      animeId: 'a-1',
+      tierId: normalized.animeTierWall.tiers[0].id,
+    });
+
+    const serialized = JSON.parse(serializeAnimeBentoData(normalized)) as Record<string, unknown>;
+    const keys = Object.keys(serialized);
+    expect(keys.indexOf('annualWatchLogs')).toBe(keys.indexOf('annualAnime') + 1);
+    expect(keys.indexOf('animeTierWall')).toBe(keys.indexOf('annualWatchLogs') + 1);
+
+    // imageProxyPrefix 清洗规则（合法/非法）
+    for (const [input, expected] of [
+      ['/api/bgm-img', '/api/bgm-img'],
+      ['/api/bgm-img/', '/api/bgm-img'],
+      ['  https://img.example.com/bgm///  ', 'https://img.example.com/bgm'],
+      ['http://localhost:8788/api/bgm-img/', 'http://localhost:8788/api/bgm-img'],
+      ['//evil.example.com/bgm', undefined],
+      ['/api/../secret', undefined],
+      ['/api/bgm-img?url=1', undefined],
+      ['/api/bgm-img#hash', undefined],
+      ['/api\\bgm-img', undefined],
+      ['/api bgm-img', undefined],
+      ['https://proxy.example.com/?url=', undefined],
+      ['javascript:alert(1)', undefined],
+      ['data:text/html,hi', undefined],
+      ['http://evil.example.com/bgm', undefined],
+      ['   ', undefined],
+    ] as const) {
+      const checked = normalizeAnimeBentoData({
+        ...base,
+        meta: { ...base.meta, imageProxyPrefix: input },
+      });
+      expect(checked.meta.imageProxyPrefix, `input=${input}`).toBe(expected);
+    }
   });
 });

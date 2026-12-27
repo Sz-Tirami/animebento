@@ -21,6 +21,7 @@ export type CharacterSectionKey = 'S++' | 'S' | 'A' | '男主' | '女儿';
 export type BentoModuleId =
   | 'hero'
   | 'annualTimeline'
+  | 'annualWatchLog'
   | 'animeTierWall'
   | 'characterWall'
   | 'watchStatus'
@@ -62,6 +63,13 @@ export const MODULE_META: Record<BentoModuleId, ModuleSpanRule> = {
     id: 'annualTimeline',
     label: '年度动画时间轴',
     description: '横向时间线展示每年代表作与追番短评',
+    defaultSpan: 'full',
+    allowedSpans: ['full'],
+  },
+  annualWatchLog: {
+    id: 'annualWatchLog',
+    label: '年度追番志',
+    description: '按年份归档追番记录（如 2027 年），关联季度/月份、S++~C 评级与观后感想',
     defaultSpan: 'full',
     allowedSpans: ['full'],
   },
@@ -129,7 +137,10 @@ export interface SiteMeta {
   dataFilePath?: string;
   /** 为 true 时隐藏顶栏公开编辑按钮（仍可通过 ?edit=1 或 Ctrl+Shift+E 进入） */
   hideEditButton?: boolean;
-  /** 可选自定义外链图片代理前缀（仅对非 Bangumi 外链生效） */
+  /**
+   * 同域或自定义 Bangumi 图片反代前缀（例如 '/api/bgm-img' 或 'https://img.example.com/bgm'）。
+   * 仅允许以 '/' 开头的安全相对路径（禁止 '//'）或 'https://' URL；非法协议与尾随斜杠在 migrate 中清洗剥离。
+   */
   imageProxyPrefix?: string;
 }
 
@@ -196,6 +207,21 @@ export interface AnnualAnimeEntry {
   year: string;
   animeId: string;
   comment?: string;
+}
+
+export interface AnnualWatchLogEntry {
+  /** 唯一非空条目 ID（migrate 去重，非法或空则跳过） */
+  id: string;
+  /** 4 位年份字符串，例如 '2027'（校验 /^\d{4}$/） */
+  year: string;
+  /** 可选观看季度/月份标签，如 '1月冬番' / '4月春番' / '7月夏番' / '10月秋番' / '2027-03'（trim <= 20 字） */
+  season?: string;
+  /** 关联站内番剧 ID（必须在 catalog.anime 中存在；孤儿记录在 migrate 中丢弃） */
+  animeId: string;
+  /** 评级档位 ID，如 's-plus' / 's' / 'a' / 'b' / 'c'（校验存在性，缺失时回退为首个 tierId 或 's'） */
+  tierId: string;
+  /** 观后感想/简评（trim <= 500 字） */
+  review?: string;
 }
 
 export interface AnimeTierEntry {
@@ -342,6 +368,7 @@ export interface AnimeBentoData {
   layout: BentoLayoutItem[];
   catalog: Catalog;
   annualAnime: AnnualAnimeEntry[];
+  annualWatchLogs?: AnnualWatchLogEntry[];
   animeTierWall: AnimeTierWallConfig;
   characterWall: CharacterWallConfig;
   watchStatus: WatchStatusConfig;

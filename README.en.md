@@ -3,42 +3,45 @@
 [简体中文](./README.md) | **English**
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-blue.svg)](./LICENSE)
-[![Version: v1.2.1](https://img.shields.io/badge/Version-v1.2.1-6366f1.svg)](https://github.com/Sz-Tirami/animebento/releases/tag/v1.2.1)
+[![Version: v1.3.0](https://img.shields.io/badge/Version-v1.3.0-6366f1.svg)](https://github.com/Sz-Tirami/animebento/releases/tag/v1.3.0)
 [![Deploy with Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?logo=vercel&logoColor=white)](https://vercel.com/new)
 [![Deploy to Cloudflare Pages](https://img.shields.io/badge/Deploy-Cloudflare%20Pages-F38020?logo=cloudflarepages&logoColor=white)](https://dash.cloudflare.com/?to=/:account/pages)
 
 AnimeBento is a purely static, data-driven anime profile ("ita-board") and ranking site. All content lives in a single [`public/data.json`](./public/data.json) file with no backend or database required. Fork the repo to launch on GitHub Pages, Cloudflare Pages, or Vercel in minutes and maintain your own anime homepage long-term.
 
-> Current version: **v1.2.1** (Data contract: `schemaVersion: 2`; v1.2 incremental spec in [`docs/DATA_CONTRACT_v1.2.md`](./docs/DATA_CONTRACT_v1.2.md); legacy `schemaVersion: 1` `data.json` files and browser `draft:v1` drafts auto-upgrade losslessly to v2 on open — no manual migration needed)
+> Current version: **v1.3.0** (Data contract: `schemaVersion: 2`; v1.3 incremental spec in [`docs/DATA_CONTRACT_v1.3.md`](./docs/DATA_CONTRACT_v1.3.md); legacy `schemaVersion: 1` / v1.2 `data.json` files and browser `draft:v1` drafts remain seamlessly backward-compatible — no manual migration needed)
 
 ---
 
 ## Key Features
 
-- **Modular Bento Grid**: Seven built-in modules — Profile Hero, Annual Anime Timeline, Anime Tier Wall (default `S++`–`C`, dynamic tier framework with poster/compact dual views, live search, media-format filter, genre tag filters, and collapsible tiers), Character Wall (card/badge styles with dynamic sections, warm-tinted accent support, and 3D holographic hover effect), Watch Status (watching / plan-to-watch with weekly airing schedule and one-click archive to the tier wall), the "H2L" (夯到拉) Multi-Board Ranking Studio, and a **pluggable Visitor Guestbook** (disabled by default with zero external requests). Edit mode supports drag-and-drop reordering, visibility toggles, and contract-constrained desktop spans (`full` / `half`), automatically collapsing to a single column on mobile.
+- **Modular Bento Grid**: Eight built-in modules — Profile Hero, Annual Anime Timeline, **Annual Watch Log (`annualWatchLog`, disabled by default for year-by-year viewing logs)**, Anime Tier Wall (default `S++`–`C`, dynamic tier framework with poster/compact dual views, live search, media-format & genre filters, exposed short reviews, review-only filter, year toggle, in-tier sorting, and collapsible tiers), Character Wall (card/badge styles with dynamic sections, warm-tinted accent support, and 3D holographic hover effect), Watch Status (watching / plan-to-watch with weekly airing schedule and one-click archive to the tier wall), the "H2L" (夯到拉) Multi-Board Ranking Studio, and a **pluggable Visitor Guestbook** (disabled by default with zero external requests). The top bar is no longer sticky for a cleaner viewport. Edit mode supports drag-and-drop reordering, visibility toggles, and contract-constrained desktop spans (`full` / `half`), automatically collapsing to a single column on mobile.
 - **Unified Catalog & Deduplication**: Anime, characters, and voice actors share a normalized `catalog` (`anime` / `characters` / `voiceActors`). The same anime can appear across the tier wall, timeline, watch status, and ranking boards via one shared `animeId` without duplicating entries, while parenthetical scope notes are preserved in `remark`.
-- **Graceful Image Fallbacks & CORS Hygiene**: External images render with `crossOrigin="anonymous"`, `referrerPolicy="no-referrer"`, and `loading="lazy"`. Missing or failed covers fall back to deterministic title-colored typographic Bento cards instead of broken image icons.
-- **Direct Bangumi Search & Batch Wizards**: Searches `api.bgm.tv/v0/search/*` directly from the browser (with session caching, `429`/`5xx` exponential backoff, and zero custom `User-Agent` headers) and rewrites `lain.bgm.tv` URLs to the CORS-friendly `/r/{width}/pic/...` proxy. Includes both a semi-automatic batch cover wizard and a batch tag wizard — triggered only manually in edit mode, never automatically in viewer mode.
+- **Dual-Layer China Image Reliability & Graceful Fallbacks**: Archive `lain.bgm.tv` covers locally to `public/covers/` with `npm run sync-covers`, or enable the SSRF-hardened Cloudflare Pages reverse proxy at `/api/bgm-img` (`meta.imageProxyPrefix`) with single-shot fallback to direct loading on error. External images render with `crossOrigin="anonymous"`, `referrerPolicy="no-referrer"`, and `loading="lazy"`; missing or failed covers fall back to deterministic title-colored typographic Bento cards.
+- **Direct Bangumi Search & Batch Wizards**: Searches `api.bgm.tv/v0/search/*` directly from the browser (with session caching, `429`/`5xx` exponential backoff, and zero custom `User-Agent` headers) and rewrites `lain.bgm.tv` URLs to the CORS-friendly `/r/{width}/pic/...` proxy. Includes batch cover, batch tag, and **character source-work detection (single + batch)** wizards — triggered only manually in edit mode, never automatically in viewer mode.
 - **Multi-Board Tier Ranker & Visitor Sandbox**: Includes `H2L` (`夯` / `顶级` / `人上人` / `NPC` / `拉完了`) and `S++–C` presets plus custom tiers, per-item roast notes, and up to 50 undo/redo steps (`Ctrl+Z` / `Ctrl+Shift+Z`). Supports desktop drag-and-drop alongside mobile touch handles and a tap-to-assign quick bar. Visitors can try "Make Your Own" in an isolated local sandbox (`sandbox:v1`) without affecting the owner's board.
 - **Native Canvas 2D Poster Exports**: Exports both long H2L ranking images and a **Bento Profile Overview Poster** (`animebento-profile.png`) via pure HTML5 Canvas 2D (`1080px` logical width) with no `html2canvas` or SVG `<foreignObject>`. Clamps total pixels to `16,000,000` for iOS Safari compatibility, uses top-aligned head-safe cropping for circular character badges, renders typographic fallbacks on individual image failures, and revokes all temporary `ObjectURL`s in `finally`.
 - **Light/Dark Mode & 4 Theme Presets**: Built-in presets `bento-light`, `midnight-nebula`, `sakura-glass`, and `slate-night`, plus customizable accent color, background (solid / gradient / image URL), card radius (`8–28px`), glass blur (`0–24px`), and opacity (`0.4–1.0`).
 
 ---
 
-## What's New in v1.2 (Open-Source Flagship Edition)
+## What's New in v1.3 (Fast Loading, Richer Reviews & Annual Watch Log)
 
-- **Bento Profile Overview Poster Export**: A clean **Export Profile Poster** button in the Hero card (available in both viewer and edit modes, dynamically code-split from `src/utils/bentoPosterExport.ts`). Generates `animebento-profile.png` featuring your profile card & 4 otaku stats, top-tier anime showcase (up to 12 in a 4-column grid with `+N 部` overflow pill), favorite character badge strip (up to 8 circular badges with head-safe top cropping), and watermark footer with export date.
-- **Batch Tag Wizard (`BatchTagWizardModal`)**: Add or manage genre tags across multiple anime in batch, with on-demand Bangumi community tag suggestions (`GET /v0/subjects/{id}`, filtering out noise meta-tags such as years, `TV`, `剧场版`, and `原创`, returning the top 12 deduplicated tags without any `User-Agent` header).
-- **Media Format Filtering**: Filter the anime tier wall by format (`TV` / `剧场版` / `OVA` / `漫画` / `系列`), stacked cleanly with search, tier, and genre tag filters.
-- **Direct In-Wall Cross-Tier / Cross-Section Drag-and-Drop**: In DIY Edit Mode, drag anime cards directly across tiers in the Anime Tier Wall and character cards across sections in the Character Wall (empty tiers/sections accept drops, and `review`/`remark`/`comment` are preserved). Isolated from the outer Bento grid drag context (`PointerSensor` 6px activation threshold preserves normal click-to-open details), with quick tap-to-move fallback controls for mobile.
-- **Pluggable Visitor Guestbook (7th Bento module `guestbook`)**: Supports `Waline`, `Twikoo`, and `Giscus` configured visually via `GuestbookConfigModal`. **Disabled by default (`enabled: false`) with zero external scripts or network requests.** Admin passwords and tokens are never stored in `data.json`.
-- **Three Anime-Fan Easter Eggs**:
-  - **3D Holographic Badge Hover**: Subtle holographic shimmer on character cards and circular badges (`characterWall.enableHoloEffect`, automatically degraded for `prefers-reduced-motion` and touch mobile devices);
-  - **Avatar Click Quote Bubbles**: Configure up to 30 lines in `profile.avatarQuotes` to pop up random character quote bubbles on avatar click with automatic dismissal;
-  - **Lightweight Static BGM Player**: Configure safe relative paths (e.g. `./audio/bgm.mp3`) or `https://` audio URLs in `bgm`. Completely hidden with zero audio requests when disabled or empty.
-- **MITNC-1.0 License**: Full [`LICENSE`](./LICENSE) included at the repository root (MIT + NO CLAUDE License, a source-available MIT-derived license excluding Anthropic/Claude).
+- **Dual-Layer Image Delivery for Mainland China**:
+  - **Offline cover archive script `npm run sync-covers`** ([`scripts/sync-covers.mjs`](./scripts/sync-covers.mjs)): Downloads `lain.bgm.tv` covers concurrently into `public/covers/<sha1-12>.<ext>` with incremental skips and rewrites relative `covers/...` paths (supports `--input`, `--out-dir`, `--width`, `--dry-run`, `--force`).
+  - **Cloudflare Pages same-origin proxy `/api/bgm-img`** ([`functions/api/bgm-img/[[path]].ts`](./functions/api/bgm-img/[[path]].ts)): SSRF-hardened allowlist regexes, `GET`/`HEAD` only, fixed upstream `https://lain.bgm.tv/`, `image/*` content-type validation, and single-shot direct fallback in `CoverImage` when `meta.imageProxyPrefix` is configured.
+- **Non-Sticky Top Bar**: Unpinned the top navigation bar to reclaim vertical viewport space on desktop and mobile.
+- **Anime Tier Wall Enhancements**: Added **exposed 1-line short reviews** (with hover `title` for full text), **review-only filter**, **show-year toggle**, and **in-tier sorting** (default / year descending / year ascending / name; drag-and-drop pauses automatically whenever filters or non-default sorting are active).
+- **Annual Watch Log (`annualWatchLog`, 8th Bento module)**: Separate from the annual timeline, archives multi-entry yearly viewing logs with optional season/month tags, tier rating, and review notes. Disabled by default so existing sites see zero visual change.
+- **Character Source-Work Auto-Detection (Single + Batch)**: Calls Bangumi `GET /v0/characters/{id}/subjects` (sorted by media type and character role), preferring exact `bangumiId` matching with name/alias fallback; available on individual character edit forms and via the batch wizard.
+- **Waline Guestbook Upgrade**: Explicitly passes `login: 'enable'` to Waline `init` so anonymous email comments and logged-in custom avatars/edit/delete coexist smoothly. Docs and the config modal highlight `GRAVATAR_STR=https://cravatar.cn/avatar/{{mail|md5}}` for reliable China avatars while keeping admin passwords and tokens strictly out of `data.json`.
+- **Redesigned Frosted-Glass Bento Poster** (`src/utils/bentoPosterExport.ts`): Pure HTML5 Canvas 2D `1080px`-wide card layout with light/dark gradients, subtle dot matrix & glow orbs, four `28px`-rounded frosted-glass Bento cards (Hero + 4 stat tiles / Top tier showcase exposing 1-line `review` or `remark` / favorite character badges with mandatory head-safe `alignTop = true` / versioned watermark footer). Uses `resolveCoverSrc` to support both `imageProxyPrefix` and taint-free relative `covers/...` local images.
 
-> All v1.1 capabilities — dynamic tier/section framework manager (`FrameworkManagerModal`), head-safe portrait cropping, plan-to-watch mini posters, weekly airing schedule, derived "Watching" badges, genre tag filters with bulk ranker import, cross-media Bangumi search/relation discovery, and the 3-channel batch cover wizard — remain fully supported and backward-compatible.
+### Preserved v1.2 Capabilities
+
+- **Batch Tag Wizard (`BatchTagWizardModal`)**, **media format filtering**, **direct cross-tier / cross-section drag-and-drop**, **pluggable Guestbook (`Waline` / `Twikoo` / `Giscus`)**, **3D holographic hover effect**, **avatar click quote bubbles**, **lightweight static BGM player**, and the **[`MITNC-1.0`](./LICENSE)** license remain fully intact.
+
+> All v1.1 capabilities — dynamic tier/section framework manager, head-safe portrait cropping, plan-to-watch mini posters, weekly airing schedule, derived "Watching" badges, genre tag filters with bulk ranker import, and the 3-channel batch cover wizard — remain backward-compatible.
 
 ---
 
@@ -85,8 +88,12 @@ To connect your own domain (e.g. `anime.example.com`):
 The guestbook module is **disabled by default (`enabled: false`) with zero external scripts or network requests**. If you'd like visitor comments, **Waline** is recommended (free, ad-free, supports custom nicknames and avatars):
 
 1. **Create a free database (~5 min)**: Choose **LeanCloud International**, **TiDB Cloud Serverless**, or **Cloudflare D1**, and note its connection credentials (e.g. `LEAN_ID`, `LEAN_KEY`, `LEAN_MASTER_KEY`).
-2. **Deploy Waline (~5 min)**: Follow the [Waline Quick Start](https://waline.js.org/guide/get-started/) and click **Deploy to Vercel**. Add your database environment variables in Vercel, redeploy, and copy your `https://xxx.vercel.app` **`serverURL`**.
-3. **Enable in AnimeBento (~2 min)**: Enter **DIY Edit Mode**, open the Guestbook settings modal (`GuestbookConfigModal`), toggle it **ON**, choose **`Waline`**, paste your **`serverURL`** (only safe `https://` URLs are accepted, plus `http://localhost` / `http://127.0.0.1` for local dev), and publish `public/data.json`.
+2. **Deploy Waline (~5 min)**: Follow the [Waline Quick Start](https://waline.js.org/guide/get-started/) and click **Deploy to Vercel**. Add your database environment variables — plus the recommended **China-friendly avatar mirror** to prevent broken Gravatar images:
+   ```env
+   GRAVATAR_STR=https://cravatar.cn/avatar/{{mail|md5}}
+   ```
+   Redeploy and copy your `https://xxx.vercel.app` **`serverURL`**.
+3. **Enable in AnimeBento (~2 min)**: Enter **DIY Edit Mode**, open the Guestbook settings modal (`GuestbookConfigModal`), toggle it **ON**, choose **`Waline`**, paste your **`serverURL`** (only safe `https://` URLs are accepted, plus `http://localhost` / `http://127.0.0.1` for local dev; `login: 'enable'` is turned on automatically so anonymous email comments and logged-in avatars/edit/delete coexist), and publish `public/data.json`.
 4. **Admin account & comment moderation (~3 min)**: Open `https://your-waline-domain/ui/register` — **the first registered account automatically becomes the site admin**. Moderate, reply to, or delete comments anytime at `https://your-waline-domain/ui` or directly inside the widget after signing in.
 - **Security Guarantee**: **Admin passwords, master keys, and tokens are never stored in `public/data.json`.** Only the public `serverURL` is saved.
 
@@ -120,7 +127,11 @@ Expand the collapsed advanced push panel inside **Export / Publish** to commit `
 
 ## Data Contract & Starter Files
 
-- **Incremental v1.2 spec**: [`docs/DATA_CONTRACT_v1.2.md`](./docs/DATA_CONTRACT_v1.2.md) (security validation, cross-tier DnD, guestbook, easter eggs, and poster export); base `schemaVersion: 2` spec in [`docs/DATA_CONTRACT_v2.md`](./docs/DATA_CONTRACT_v2.md); archived v1.0 contract in [`docs/DATA_CONTRACT_v1.md`](./docs/DATA_CONTRACT_v1.md).
+- **Incremental v1.3 spec**: [`docs/DATA_CONTRACT_v1.3.md`](./docs/DATA_CONTRACT_v1.3.md) (dual-layer China images, annual watch log, character source detection, tier wall enhancements, Waline `login: 'enable'`, and Bento poster redesign); prior [`docs/DATA_CONTRACT_v1.2.md`](./docs/DATA_CONTRACT_v1.2.md), base [`docs/DATA_CONTRACT_v2.md`](./docs/DATA_CONTRACT_v2.md), and archived [`docs/DATA_CONTRACT_v1.md`](./docs/DATA_CONTRACT_v1.md) remain available.
+- **Offline cover sync script**: [`scripts/sync-covers.mjs`](./scripts/sync-covers.mjs) — downloads `lain.bgm.tv` covers referenced in `public/data.json` into `public/covers/` and rewrites relative paths:
+  ```bash
+  npm run sync-covers
+  ```
 - **Runtime site data**: [`public/data.json`](./public/data.json) — fetched at runtime via a relative URL (`?v=__BUILD_TIME__`) rather than bundled into JS, so replacing the file updates the live site after rebuild.
 - **Starter demo data**: [`public/demo-data.json`](./public/demo-data.json) — minimal template for quick previews after forking.
 - **Migration script**: [`scripts/generate-initial-data.mjs`](./scripts/generate-initial-data.mjs) — standalone Node.js ESM script that deduplicates and migrates a root `initial-data.json` into `schemaVersion: 2` `public/data.json` (and regenerates `public/demo-data.json`):

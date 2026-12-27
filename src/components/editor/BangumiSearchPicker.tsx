@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ChangeEvent, FormEvent } from 'react';
+import type { ChangeEvent, KeyboardEvent } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -265,9 +265,16 @@ export function BangumiSearchPicker({
     }
   };
 
-  const handleSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const handleSearchSubmit = () => {
     executeSearch(keyword);
+  };
+
+  const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      event.stopPropagation();
+      executeSearch(keyword);
+    }
   };
 
   const handleTabSwitch = (tab: BangumiPickerTab) => {
@@ -409,17 +416,19 @@ export function BangumiSearchPicker({
       {activeTab === 'bangumi' && (
         <div role="tabpanel" aria-label="Bangumi 搜索">
           <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
-            <form onSubmit={handleSearchSubmit} className="flex min-w-0 flex-1 gap-2">
+            <div className="flex min-w-0 flex-1 gap-2">
               <input
                 type="search"
                 value={keyword}
                 onChange={handleKeywordChange}
+                onKeyDown={handleSearchKeyDown}
                 placeholder={`输入${BANGUMI_CATEGORY_LABEL[searchCategory]}关键词搜索 Bangumi...`}
                 aria-label={`搜索${BANGUMI_CATEGORY_LABEL[searchCategory]}关键词`}
                 className="min-w-0 flex-1 rounded-xl border border-[var(--border-subtle)] bg-transparent px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none"
               />
               <button
-                type="submit"
+                type="button"
+                onClick={handleSearchSubmit}
                 disabled={!keyword.trim() || isSearching}
                 className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3.5 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -430,7 +439,7 @@ export function BangumiSearchPicker({
                 )}
                 搜索
               </button>
-            </form>
+            </div>
             <div
               role="group"
               aria-label="条目类型筛选"

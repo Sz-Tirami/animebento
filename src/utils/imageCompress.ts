@@ -17,7 +17,7 @@ export interface CompressImageResult {
 
 const SAFE_DATA_IMAGE_RE = /^data:image\/(webp|png|jpeg|gif);base64,[A-Za-z0-9+/=]+$/i;
 const SAFE_DOT_RELATIVE_RE = /^\.\/[^\s\\<>'"]+$/;
-const SAFE_IMAGES_RELATIVE_RE = /^(?:public\/)?images\/[^\s\\<>'"]+$/i;
+const SAFE_IMAGES_RELATIVE_RE = /^(?:public\/)?(?:images|covers)\/[^\s\\<>'"]+$/i;
 const SAFE_AUDIO_RELATIVE_RE = /^(?:public\/)?audio\/[^\s\\<>'"]+$/i;
 const TWIKOO_ENVID_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]{2,80}$/;
 const GISCUS_REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
@@ -67,7 +67,7 @@ export function isSafeImageUrl(url: string): boolean {
   }
 
   if (SAFE_IMAGES_RELATIVE_RE.test(trimmed)) {
-    return !hasParentTraversal(trimmed);
+    return !hasParentTraversal(trimmed) && !/%2e/i.test(trimmed);
   }
 
   return false;
@@ -135,6 +135,35 @@ export function isSafeHttpsUrl(url: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * 清洗 Bangumi 图片反代前缀：
+ * - 仅放行以单 '/' 开头的安全相对路径（拒绝 '//'、'..'、'?'、'#'、'\\'、空白及编码穿越）
+ *   或通过 isSafeHttpsUrl 的 https://（及 localhost）地址
+ * - 剥离末尾多余 '/'；非法值返回 undefined
+ */
+export function sanitizeImageProxyPrefix(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  if (!trimmed || hasControlChars(trimmed) || /\s|[\\?#]/.test(trimmed)) return undefined;
+  const cleaned = trimmed.replace(/\/+$/, '');
+  if (!cleaned) return undefined;
+  if (cleaned.startsWith('/')) {
+    if (cleaned.startsWith('//') || hasParentTraversal(cleaned) || /%(?:25|2e|2f|5c)/i.test(cleaned)) {
+      return undefined;
+    }
+    return cleaned;
+  }
+  if (!isSafeHttpsUrl(cleaned)) return undefined;
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.username || parsed.password || parsed.search || parsed.hash) return undefined;
+    if (hasParentTraversal(parsed.pathname)) return undefined;
+  } catch {
+    return undefined;
+  }
+  return cleaned;
 }
 
 /**
