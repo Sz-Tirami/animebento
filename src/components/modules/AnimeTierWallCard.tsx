@@ -65,6 +65,8 @@ const MEDIA_FORMAT_ORDER: readonly AnimeMediaFormat[] = [
   '系列',
 ] as const;
 
+const MIN_TAG_FILTER_COUNT = 5;
+
 const tierCollisionDetection: CollisionDetection = (args) => {
   const pointerHits = pointerWithin(args);
   if (pointerHits.length > 0) return pointerHits;
@@ -648,8 +650,15 @@ export function AnimeTierWallCard({
         }
       }
     }
-    return Array.from(counts.entries()).map(([tag, count]) => ({ tag, count }));
+    return Array.from(counts.entries())
+      .map(([tag, count]) => ({ tag, count }))
+      .sort((a, b) => b.count - a.count);
   }, [animeTierWall.tiers, catalog.anime]);
+
+  const visibleTagStats = useMemo(() => {
+    const frequent = tagStats.filter((item) => item.count >= MIN_TAG_FILTER_COUNT);
+    return frequent.length > 0 ? frequent : tagStats;
+  }, [tagStats]);
 
   // 汇总当前分级墙内已标注的所有作品形态及计数
   const formatStats = useMemo(() => {
@@ -673,7 +682,7 @@ export function AnimeTierWallCard({
   );
 
   const effectiveTagFilter =
-    tagFilter !== 'ALL' && tagStats.some((item) => item.tag === tagFilter)
+    tagFilter !== 'ALL' && visibleTagStats.some((item) => item.tag === tagFilter)
       ? tagFilter
       : 'ALL';
 
@@ -1304,7 +1313,7 @@ export function AnimeTierWallCard({
           >
             全部
           </button>
-          {tagStats.map(({ tag, count }) => {
+          {visibleTagStats.map(({ tag, count }) => {
             const active = effectiveTagFilter === tag;
             return (
               <button

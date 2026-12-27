@@ -578,4 +578,72 @@ describe('AnimeTierWallCard cold-start guide & mediaFormat filter', () => {
     expect(document.querySelector('[data-anime-card="a-2"]')).toBeNull();
     expect(document.querySelector('[data-anime-card="a-3"]')).not.toBeNull();
   });
+
+  it('hides low-frequency tags (<5) and sorts frequent tag filters by count descending', async () => {
+    const base = createFallbackData();
+    const animeEntries = [
+      { id: 't-1', name: '作品1', tags: ['奇幻', '搞笑', '少见标签', '冷门标签'] },
+      { id: 't-2', name: '作品2', tags: ['奇幻', '搞笑', '少见标签'] },
+      { id: 't-3', name: '作品3', tags: ['奇幻', '搞笑', '少见标签'] },
+      { id: 't-4', name: '作品4', tags: ['奇幻', '搞笑', '少见标签'] },
+      { id: 't-5', name: '作品5', tags: ['奇幻', '搞笑'] },
+      { id: 't-6', name: '作品6', tags: ['奇幻'] },
+    ];
+    const fixture: AnimeBentoData = {
+      ...base,
+      catalog: {
+        anime: Object.fromEntries(
+          animeEntries.map((item) => [
+            item.id,
+            {
+              id: item.id,
+              kind: 'anime' as const,
+              name: item.name,
+              mediaFormat: 'TV' as const,
+              tags: item.tags,
+            },
+          ]),
+        ),
+        characters: {},
+        voiceActors: {},
+      },
+      animeTierWall: {
+        defaultView: 'poster',
+        watchingBadgeLabel: '在看',
+        tiers: [
+          {
+            id: 'tier-s',
+            label: 'S',
+            color: '#f59e0b',
+            entries: animeEntries.map((item) => ({ animeId: item.id })),
+          },
+        ],
+      },
+    };
+    mockDataFetch(fixture);
+
+    render(
+      <AppProvider>
+        <AnimeTierWallCard />
+      </AppProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByText('作品1').length).toBeGreaterThan(0);
+    });
+
+    const filterGroup = screen.getByRole('group', { name: '题材标签筛选' });
+    const buttons = within(filterGroup).getAllByRole('button');
+    const labels = buttons.map((btn) => btn.textContent ?? '');
+
+    expect(labels[0]).toBe('全部');
+    const fantasyIndex = labels.findIndex((text) => text.includes('奇幻'));
+    const comedyIndex = labels.findIndex((text) => text.includes('搞笑'));
+    expect(fantasyIndex).toBeGreaterThan(0);
+    expect(comedyIndex).toBeGreaterThan(fantasyIndex);
+    expect(labels[fantasyIndex]).toContain('6');
+    expect(labels[comedyIndex]).toContain('5');
+    expect(within(filterGroup).queryByRole('button', { name: /少见标签/ })).not.toBeInTheDocument();
+    expect(within(filterGroup).queryByRole('button', { name: /冷门标签/ })).not.toBeInTheDocument();
+  });
 });
