@@ -12,6 +12,7 @@ import type { GuestbookConfig, GuestbookProvider } from '../../types/schema';
 import { DEFAULT_GUESTBOOK } from '../../data/defaults';
 import { useAppStore } from '../../store/useAppStore';
 import {
+  compressImageToWebP,
   isSafeHttpsUrl,
   isSafeTwikooTarget,
   isValidGiscusRepo,
@@ -25,6 +26,80 @@ const GISCUS_SCRIPT_URL = 'https://giscus.app/client.js';
 const WALINE_CSS_ATTR = 'data-animebento-waline-css';
 const TWIKOO_SCRIPT_ATTR = 'data-animebento-twikoo-script';
 const GISCUS_SCRIPT_ATTR = 'data-animebento-giscus-script';
+
+export const WALINE_MAX_RAW_IMAGE_BYTES = 5 * 1024 * 1024;
+export const WALINE_MAX_DATAURL_BYTES = 512 * 1024;
+export const WALINE_GIF_PASSTHROUGH_BYTES = 380 * 1024;
+
+const WALINE_COMPRESS_STEPS: ReadonlyArray<{ maxWidth: number; quality: number }> = [
+  { maxWidth: 1200, quality: 0.82 },
+  { maxWidth: 960, quality: 0.72 },
+  { maxWidth: 720, quality: 0.6 },
+];
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('读取图片文件失败'));
+      }
+    };
+    reader.onerror = () => reject(new Error('读取图片文件失败'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function measureUtf8Bytes(value: string): number {
+  if (typeof TextEncoder !== 'undefined') {
+    return new TextEncoder().encode(value).length;
+  }
+  return value.length;
+}
+
+/**
+ * Waline 自定义图片上传器：
+ * - 绕过 @waline/client 默认 128KB Base64 硬限制；
+ * - 允许最大 5MB 原图上传（拦截非图片与 SVG）；
+ * - 小体积 GIF（<= 380KB）直通保留动图帧；其余图片渐进压缩为 WebP/JPEG 至 <= 512KB DataURL。
+ */
+export async function uploadWalineImage(file: File): Promise<string> {
+  if (!file || typeof file.type !== 'string' || !file.type.startsWith('image/')) {
+    throw new Error('请选择有效的图片文件（PNG / JPG / WebP / GIF）');
+  }
+  const mime = file.type.toLowerCase();
+  if (mime === 'image/svg+xml') {
+    throw new Error('出于安全考虑，不支持上传 SVG 图片');
+  }
+  if (file.size > WALINE_MAX_RAW_IMAGE_BYTES) {
+    throw new Error('图片原文件不能超过 5MB，请压缩后再上传');
+  }
+
+  if (mime === 'image/gif' && file.size <= WALINE_GIF_PASSTHROUGH_BYTES) {
+    const gifDataUrl = await readFileAsDataUrl(file);
+    if (
+      /^data:image\/gif;base64,/i.test(gifDataUrl) &&
+      measureUtf8Bytes(gifDataUrl) <= WALINE_MAX_DATAURL_BYTES
+    ) {
+      return gifDataUrl;
+    }
+  }
+
+  for (const step of WALINE_COMPRESS_STEPS) {
+    const result = await compressImageToWebP(file, {
+      maxWidth: step.maxWidth,
+      quality: step.quality,
+      warnBytes: WALINE_MAX_DATAURL_BYTES,
+    });
+    if (result.byteSize <= WALINE_MAX_DATAURL_BYTES) {
+      return result.dataUrl;
+    }
+  }
+
+  throw new Error('图片压缩后仍超过 512KB 上限，请裁剪或换用较小图片');
+}
 
 const PROVIDER_LABELS: Record<GuestbookProvider, string> = {
   none: '未启用',
@@ -234,6 +309,7 @@ export function GuestbookCard({
             lang: 'zh-CN',
             meta: ['nick', 'mail', 'link'],
             login: 'enable',
+            imageUploader: uploadWalineImage,
           });
           if (created && typeof created.destroy === 'function') {
             walineInstance = created;

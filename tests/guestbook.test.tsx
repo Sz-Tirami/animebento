@@ -6,7 +6,12 @@ import { createFallbackData } from '../src/data/defaults';
 import { AppProvider, useAppStore } from '../src/store/useAppStore';
 import { getStorageKey, STORAGE_NAMES } from '../src/store/storage';
 import { BentoGrid } from '../src/components/layout/BentoGrid';
-import { GuestbookCard } from '../src/components/modules/GuestbookCard';
+import {
+  GuestbookCard,
+  WALINE_MAX_DATAURL_BYTES,
+  WALINE_MAX_RAW_IMAGE_BYTES,
+  uploadWalineImage,
+} from '../src/components/modules/GuestbookCard';
 import { GuestbookConfigModal } from '../src/components/editor/GuestbookConfigModal';
 import { useState } from 'react';
 
@@ -471,10 +476,71 @@ describe('GuestbookCard & GuestbookConfigModal (M14)', () => {
         lang: 'zh-CN',
         meta: ['nick', 'mail', 'link'],
         login: 'enable',
+        imageUploader: uploadWalineImage,
       }),
     );
 
     unmount();
     expect(walineDestroy).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects oversized (>5MB) and SVG files in uploadWalineImage', async () => {
+    const svgFile = new File(['<svg></svg>'], 'bad.svg', { type: 'image/svg+xml' });
+    await expect(uploadWalineImage(svgFile)).rejects.toThrow(/SVG/i);
+
+    const tooLargeBytes = new Uint8Array(WALINE_MAX_RAW_IMAGE_BYTES + 1);
+    const largeFile = new File([tooLargeBytes], 'huge.png', { type: 'image/png' });
+    await expect(uploadWalineImage(largeFile)).rejects.toThrow(/5MB/);
+
+    const nonImage = new File(['hello'], 'note.txt', { type: 'text/plain' });
+    await expect(uploadWalineImage(nonImage)).rejects.toThrow(/有效的图片文件/);
+  });
+
+  it('compresses >128KB PNG images via Canvas down to <=512KB DataURL in uploadWalineImage', async () => {
+    const originalImage = globalThis.Image;
+    class MockImage {
+      naturalWidth = 1600;
+      naturalHeight = 900;
+      width = 1600;
+      height = 900;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_value: string) {
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+    vi.stubGlobal('Image', MockImage);
+
+    const webpPayload = 'A'.repeat(200_000);
+    const toDataURLMock = vi.fn(() => `data:image/webp;base64,${webpPayload}`);
+    const drawImageMock = vi.fn();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage: drawImageMock,
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(toDataURLMock);
+
+    try {
+      const pngBytes = new Uint8Array(300 * 1024);
+      const pngFile = new File([pngBytes], 'screenshot.png', { type: 'image/png' });
+      const result = await uploadWalineImage(pngFile);
+
+      expect(result.startsWith('data:image/webp;base64,')).toBe(true);
+      expect(result.length).toBeLessThanOrEqual(WALINE_MAX_DATAURL_BYTES);
+      expect(drawImageMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.stubGlobal('Image', originalImage);
+    }
+  });
+
+  it('passes small GIF files through directly to preserve animation', async () => {
+    const gifBytes = new Uint8Array(200 * 1024);
+    gifBytes[0] = 0x47;
+    gifBytes[1] = 0x49;
+    gifBytes[2] = 0x46;
+    const gifFile = new File([gifBytes], 'reaction.gif', { type: 'image/gif' });
+
+    const result = await uploadWalineImage(gifFile);
+    expect(result.startsWith('data:image/gif;base64,')).toBe(true);
+    expect(result.length).toBeLessThanOrEqual(WALINE_MAX_DATAURL_BYTES);
   });
 });
