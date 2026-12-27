@@ -1,0 +1,1983 @@
+{
+  "schemaVersion": 2,
+  "meta": {
+    "title": "AnimeBento — 二次元个人痛板",
+    "description": "可定制的番剧分级墙、本命角色推墙、年度动画时间轴与「从夯到拉」排行器",
+    "githubBranch": "main",
+    "dataFilePath": "public/data.json",
+    "hideEditButton": false
+  },
+  "profile": {
+    "nickname": "AnimeBento",
+    "otakuSinceYear": 2016,
+    "bio": "用一张 bento 痛板记录看过的番、推过的角色和每一年的高光时刻。",
+    "favoriteVoiceActorIds": [
+      "va-7193",
+      "va-b306"
+    ],
+    "tags": [
+      "补番中",
+      "声优控",
+      "分级狂魔"
+    ]
+  },
+  "theme": {
+    "mode": "light",
+    "preset": "bento-light",
+    "accentColor": "#4F46E5",
+    "backgroundType": "gradient",
+    "backgroundValue": "linear-gradient(135deg, #f8fafc 0%, #eef2ff 52%, #fdf2f8 100%)",
+    "cardRadius": 20,
+    "glassBlur": 12,
+    "glassOpacity": 0.82
+  },
+  "layout": [
+    {
+      "id": "hero",
+      "enabled": true,
+      "span": "full"
+    },
+    {
+      "id": "annualTimeline",
+      "enabled": true,
+      "span": "full"
+    },
+    {
+      "id": "animeTierWall",
+      "enabled": true,
+      "span": "full"
+    },
+    {
+      "id": "characterWall",
+      "enabled": true,
+      "span": "full"
+    },
+    {
+      "id": "watchStatus",
+      "enabled": true,
+      "span": "half"
+    },
+    {
+      "id": "h2lRanking",
+      "enabled": true,
+      "span": "full"
+    },
+    {
+      "id": "guestbook",
+      "enabled": false,
+      "span": "full"
+    }
+  ],
+  "catalog": {
+    "anime": {
+      "anime-jojo-f8cd": {
+        "id": "anime-jojo-f8cd",
+        "kind": "anime",
+        "name": "JOJO"
+      },
+      "anime-ii-38fa": {
+        "id": "anime-ii-38fa",
+        "kind": "anime",
+        "name": "赛马娘 II"
+      },
+      "anime-79f3": {
+        "id": "anime-79f3",
+        "kind": "anime",
+        "name": "谭雅战记",
+        "aliases": [
+          "谭雅"
+        ]
+      },
+      "anime-mygo-27e2": {
+        "id": "anime-mygo-27e2",
+        "kind": "anime",
+        "name": "Mygo"
+      },
+      "anime-0a0d": {
+        "id": "anime-0a0d",
+        "kind": "anime",
+        "name": "无职转生",
+        "aliases": [
+          "无职"
+        ]
+      },
+      "anime-9c61": {
+        "id": "anime-9c61",
+        "kind": "anime",
+        "name": "碧蓝之海"
+      },
+      "anime-3d26": {
+        "id": "anime-3d26",
+        "kind": "anime",
+        "name": "狼与香辛料",
+        "aliases": [
+          "狼辛"
+        ]
+      },
+      "anime-ebd6": {
+        "id": "anime-ebd6",
+        "kind": "anime",
+        "name": "君名"
+      },
+      "anime-8a92": {
+        "id": "anime-8a92",
+        "kind": "anime",
+        "name": "物语系列"
+      },
+      "anime-6f1c": {
+        "id": "anime-6f1c",
+        "kind": "anime",
+        "name": "玉子市场"
+      },
+      "anime-467b": {
+        "id": "anime-467b",
+        "kind": "anime",
+        "name": "轻音少女"
+      },
+      "anime-3afc": {
+        "id": "anime-3afc",
+        "kind": "anime",
+        "name": "小圆"
+      },
+      "anime-6eda": {
+        "id": "anime-6eda",
+        "kind": "anime",
+        "name": "石头门"
+      },
+      "anime-1ce7": {
+        "id": "anime-1ce7",
+        "kind": "anime",
+        "name": "史莱姆第一季"
+      },
+      "anime-b11d": {
+        "id": "anime-b11d",
+        "kind": "anime",
+        "name": "冰菓"
+      },
+      "anime-d872": {
+        "id": "anime-d872",
+        "kind": "anime",
+        "name": "冰海战记"
+      },
+      "anime-23fb": {
+        "id": "anime-23fb",
+        "kind": "anime",
+        "name": "素晴"
+      },
+      "anime-86-5ef9": {
+        "id": "anime-86-5ef9",
+        "kind": "anime",
+        "name": "86"
+      },
+      "anime-dn-363d": {
+        "id": "anime-dn-363d",
+        "kind": "anime",
+        "name": "DN"
+      },
+      "anime-cl-123f": {
+        "id": "anime-cl-123f",
+        "kind": "anime",
+        "name": "CL"
+      },
+      "anime-fcd7": {
+        "id": "anime-fcd7",
+        "kind": "anime",
+        "name": "游戏人生"
+      },
+      "anime-2296": {
+        "id": "anime-2296",
+        "kind": "anime",
+        "name": "鲁路修"
+      },
+      "anime-9e3f": {
+        "id": "anime-9e3f",
+        "kind": "anime",
+        "name": "败犬女主"
+      },
+      "anime-15ca": {
+        "id": "anime-15ca",
+        "kind": "anime",
+        "name": "芙丽莲"
+      },
+      "anime-d01e": {
+        "id": "anime-d01e",
+        "kind": "anime",
+        "name": "孤独摇滚"
+      },
+      "anime-3121": {
+        "id": "anime-3121",
+        "kind": "anime",
+        "name": "超炮"
+      },
+      "anime-7eb0": {
+        "id": "anime-7eb0",
+        "kind": "anime",
+        "name": "重启咲良田"
+      },
+      "anime-c948": {
+        "id": "anime-c948",
+        "kind": "anime",
+        "name": "不吉波普不笑"
+      },
+      "anime-ed80": {
+        "id": "anime-ed80",
+        "kind": "anime",
+        "name": "狐妖小红娘",
+        "aliases": [
+          "狐妖"
+        ]
+      },
+      "anime-7825": {
+        "id": "anime-7825",
+        "kind": "anime",
+        "name": "辉夜大小姐"
+      },
+      "anime-8fc5": {
+        "id": "anime-8fc5",
+        "kind": "anime",
+        "name": "薇薇-萤石眼之歌"
+      },
+      "anime-hell-sing-2e6c": {
+        "id": "anime-hell-sing-2e6c",
+        "kind": "anime",
+        "name": "Hell Sing"
+      },
+      "anime-d0e9": {
+        "id": "anime-d0e9",
+        "kind": "anime",
+        "name": "月刊少女野崎君"
+      },
+      "anime-5e46": {
+        "id": "anime-5e46",
+        "kind": "anime",
+        "name": "男高"
+      },
+      "anime-1539": {
+        "id": "anime-1539",
+        "kind": "anime",
+        "name": "女高"
+      },
+      "anime-9267": {
+        "id": "anime-9267",
+        "kind": "anime",
+        "name": "千与千寻"
+      },
+      "anime-6940": {
+        "id": "anime-6940",
+        "kind": "anime",
+        "name": "推子"
+      },
+      "anime-f36e": {
+        "id": "anime-f36e",
+        "kind": "anime",
+        "name": "佐贺"
+      },
+      "anime-9722": {
+        "id": "anime-9722",
+        "kind": "anime",
+        "name": "边缘行者"
+      },
+      "anime-gbc-088d": {
+        "id": "anime-gbc-088d",
+        "kind": "anime",
+        "name": "GBC"
+      },
+      "anime-73e9": {
+        "id": "anime-73e9",
+        "kind": "anime",
+        "name": "迷宫饭"
+      },
+      "anime-c090": {
+        "id": "anime-c090",
+        "kind": "anime",
+        "name": "跃动青春"
+      },
+      "anime-efaa": {
+        "id": "anime-efaa",
+        "kind": "anime",
+        "name": "金牌得主"
+      },
+      "anime-9c9f": {
+        "id": "anime-9c9f",
+        "kind": "anime",
+        "name": "拔作岛"
+      },
+      "anime-daf7": {
+        "id": "anime-daf7",
+        "kind": "anime",
+        "name": "超时空辉夜姬"
+      },
+      "anime-2ba8": {
+        "id": "anime-2ba8",
+        "kind": "anime",
+        "name": "夏日重现"
+      },
+      "anime-48f7": {
+        "id": "anime-48f7",
+        "kind": "anime",
+        "name": "正相反的你与我"
+      },
+      "anime-8d0d": {
+        "id": "anime-8d0d",
+        "kind": "anime",
+        "name": "炒翻天"
+      },
+      "anime-6bd0": {
+        "id": "anime-6bd0",
+        "kind": "anime",
+        "name": "勇者处刑"
+      },
+      "anime-7abb": {
+        "id": "anime-7abb",
+        "kind": "anime",
+        "name": "尼古喵喵"
+      },
+      "anime-317c": {
+        "id": "anime-317c",
+        "kind": "anime",
+        "name": "末日后酒店"
+      },
+      "anime-47fe": {
+        "id": "anime-47fe",
+        "kind": "anime",
+        "name": "穹庐下的魔女"
+      },
+      "anime-7c1c": {
+        "id": "anime-7c1c",
+        "kind": "anime",
+        "name": "脑洞学生会"
+      },
+      "anime-4d9a": {
+        "id": "anime-4d9a",
+        "kind": "anime",
+        "name": "暗少"
+      },
+      "anime-6427": {
+        "id": "anime-6427",
+        "kind": "anime",
+        "name": "魔女之旅"
+      },
+      "anime-e258": {
+        "id": "anime-e258",
+        "kind": "anime",
+        "name": "少歌"
+      },
+      "anime-ae26": {
+        "id": "anime-ae26",
+        "kind": "anime",
+        "name": "堀与宫村"
+      },
+      "anime-e6a5": {
+        "id": "anime-e6a5",
+        "kind": "anime",
+        "name": "中二病"
+      },
+      "anime-d8bc": {
+        "id": "anime-d8bc",
+        "kind": "anime",
+        "name": "笨测"
+      },
+      "anime-6641": {
+        "id": "anime-6641",
+        "kind": "anime",
+        "name": "甘城光辉游乐园"
+      },
+      "anime-399a": {
+        "id": "anime-399a",
+        "kind": "anime",
+        "name": "魔禁"
+      },
+      "anime-ee45": {
+        "id": "anime-ee45",
+        "kind": "anime",
+        "name": "斩赤红之瞳"
+      },
+      "anime-b7cd": {
+        "id": "anime-b7cd",
+        "kind": "anime",
+        "name": "月色真美"
+      },
+      "anime-c723": {
+        "id": "anime-c723",
+        "kind": "anime",
+        "name": "刀剑神域"
+      },
+      "anime-0736": {
+        "id": "anime-0736",
+        "kind": "anime",
+        "name": "约战"
+      },
+      "anime-1589": {
+        "id": "anime-1589",
+        "kind": "anime",
+        "name": "拉拉"
+      },
+      "anime-e510": {
+        "id": "anime-e510",
+        "kind": "anime",
+        "name": "龙女仆"
+      },
+      "anime-904c": {
+        "id": "anime-904c",
+        "kind": "anime",
+        "name": "春物"
+      },
+      "anime-fb58": {
+        "id": "anime-fb58",
+        "kind": "anime",
+        "name": "春猪"
+      },
+      "anime-45f7": {
+        "id": "anime-45f7",
+        "kind": "anime",
+        "name": "夏洛特"
+      },
+      "anime-go-sick-3120": {
+        "id": "anime-go-sick-3120",
+        "kind": "anime",
+        "name": "Go sick"
+      },
+      "anime-61b7": {
+        "id": "anime-61b7",
+        "kind": "anime",
+        "name": "转生成蜘蛛又怎样"
+      },
+      "anime-a7e2": {
+        "id": "anime-a7e2",
+        "kind": "anime",
+        "name": "异世界舅舅"
+      },
+      "anime-a82e": {
+        "id": "anime-a82e",
+        "kind": "anime",
+        "name": "魔王勇者"
+      },
+      "anime-458a": {
+        "id": "anime-458a",
+        "kind": "anime",
+        "name": "工作细胞"
+      },
+      "anime-bddf": {
+        "id": "anime-bddf",
+        "kind": "anime",
+        "name": "美术社"
+      },
+      "anime-1d66": {
+        "id": "anime-1d66",
+        "kind": "anime",
+        "name": "莉可丽丝"
+      },
+      "anime-1ff8": {
+        "id": "anime-1ff8",
+        "kind": "anime",
+        "name": "小埋"
+      },
+      "anime-f4c6": {
+        "id": "anime-f4c6",
+        "kind": "anime",
+        "name": "相合之物"
+      },
+      "anime-4452": {
+        "id": "anime-4452",
+        "kind": "anime",
+        "name": "未来日记"
+      },
+      "anime-3fbd": {
+        "id": "anime-3fbd",
+        "kind": "anime",
+        "name": "间谍过家家"
+      },
+      "anime-7a21": {
+        "id": "anime-7a21",
+        "kind": "anime",
+        "name": "龙与虎"
+      },
+      "anime-755e": {
+        "id": "anime-755e",
+        "kind": "anime",
+        "name": "天气之子"
+      },
+      "anime-d0e3": {
+        "id": "anime-d0e3",
+        "kind": "anime",
+        "name": "京紫"
+      },
+      "anime-c536": {
+        "id": "anime-c536",
+        "kind": "anime",
+        "name": "不当哥哥了"
+      },
+      "anime-9771": {
+        "id": "anime-9771",
+        "kind": "anime",
+        "name": "京吹"
+      },
+      "anime-05ec": {
+        "id": "anime-05ec",
+        "kind": "anime",
+        "name": "我心危"
+      },
+      "anime-c8ab": {
+        "id": "anime-c8ab",
+        "kind": "anime",
+        "name": "骨王"
+      },
+      "anime-9ce3": {
+        "id": "anime-9ce3",
+        "kind": "anime",
+        "name": "前辈很烦"
+      },
+      "anime-33f2": {
+        "id": "anime-33f2",
+        "kind": "anime",
+        "name": "迷宫企业"
+      },
+      "anime-f1e2": {
+        "id": "anime-f1e2",
+        "kind": "anime",
+        "name": "龙王的工作"
+      },
+      "anime-5c9f": {
+        "id": "anime-5c9f",
+        "kind": "anime",
+        "name": "极主夫道"
+      },
+      "anime-0133": {
+        "id": "anime-0133",
+        "kind": "anime",
+        "name": "总之就是非常可爱"
+      },
+      "anime-085c": {
+        "id": "anime-085c",
+        "kind": "anime",
+        "name": "高木同学"
+      },
+      "anime-6236": {
+        "id": "anime-6236",
+        "kind": "anime",
+        "name": "五等分"
+      },
+      "anime-1c20": {
+        "id": "anime-1c20",
+        "kind": "anime",
+        "name": "憧魔"
+      },
+      "anime-85a7": {
+        "id": "anime-85a7",
+        "kind": "anime",
+        "name": "珈百璃"
+      },
+      "anime-one-room-31a8": {
+        "id": "anime-one-room-31a8",
+        "kind": "anime",
+        "name": "one room"
+      },
+      "anime-593b": {
+        "id": "anime-593b",
+        "kind": "anime",
+        "name": "樱花庄"
+      },
+      "anime-a088": {
+        "id": "anime-a088",
+        "kind": "anime",
+        "name": "田中君"
+      },
+      "anime-7c6f": {
+        "id": "anime-7c6f",
+        "kind": "anime",
+        "name": "少主跑得快"
+      },
+      "anime-1de4": {
+        "id": "anime-1de4",
+        "kind": "anime",
+        "name": "蓝箱"
+      },
+      "anime-be2c": {
+        "id": "anime-be2c",
+        "kind": "anime",
+        "name": "药屋少女的呢喃"
+      },
+      "anime-b3f4": {
+        "id": "anime-b3f4",
+        "kind": "anime",
+        "name": "派对浪客孔明"
+      },
+      "anime-fd4a": {
+        "id": "anime-fd4a",
+        "kind": "anime",
+        "name": "国家队"
+      },
+      "anime-angel-beats-c2c5": {
+        "id": "anime-angel-beats-c2c5",
+        "kind": "anime",
+        "name": "angel beats"
+      },
+      "anime-2257": {
+        "id": "anime-2257",
+        "kind": "anime",
+        "name": "义妹生活"
+      },
+      "anime-ef90": {
+        "id": "anime-ef90",
+        "kind": "anime",
+        "name": "街角魔族"
+      },
+      "anime-6fcd": {
+        "id": "anime-6fcd",
+        "kind": "anime",
+        "name": "魔女与使魔"
+      },
+      "anime-4b0e": {
+        "id": "anime-4b0e",
+        "kind": "anime",
+        "name": "徒然喜欢你"
+      },
+      "anime-fe4d": {
+        "id": "anime-fe4d",
+        "kind": "anime",
+        "name": "境界的彼方"
+      },
+      "anime-3087": {
+        "id": "anime-3087",
+        "kind": "anime",
+        "name": "埃罗芒阿老师"
+      },
+      "anime-c3bd": {
+        "id": "anime-c3bd",
+        "kind": "anime",
+        "name": "夏日口袋"
+      },
+      "anime-a250": {
+        "id": "anime-a250",
+        "kind": "anime",
+        "name": "在超市后门抽烟的二人"
+      },
+      "anime-67d4": {
+        "id": "anime-67d4",
+        "kind": "anime",
+        "name": "猫与龙"
+      },
+      "anime-a520": {
+        "id": "anime-a520",
+        "kind": "anime",
+        "name": "向日葵马戏团"
+      },
+      "anime-4238": {
+        "id": "anime-4238",
+        "kind": "anime",
+        "name": "乱世千金"
+      },
+      "anime-atri-0f85": {
+        "id": "anime-atri-0f85",
+        "kind": "anime",
+        "name": "atri"
+      },
+      "anime-fb04": {
+        "id": "anime-fb04",
+        "kind": "anime",
+        "name": "盾娘"
+      },
+      "anime-bc9b": {
+        "id": "anime-bc9b",
+        "kind": "anime",
+        "name": "风傲天"
+      },
+      "anime-300-cbbc": {
+        "id": "anime-300-cbbc",
+        "kind": "anime",
+        "name": "300年史莱姆"
+      },
+      "anime-2aae": {
+        "id": "anime-2aae",
+        "kind": "anime",
+        "name": "打工魔王"
+      },
+      "anime-5c24": {
+        "id": "anime-5c24",
+        "kind": "anime",
+        "name": "古利特"
+      },
+      "anime-7bd4": {
+        "id": "anime-7bd4",
+        "kind": "anime",
+        "name": "友崎君"
+      },
+      "anime-94f4": {
+        "id": "anime-94f4",
+        "kind": "anime",
+        "name": "笨女孩"
+      },
+      "anime-e9b9": {
+        "id": "anime-e9b9",
+        "kind": "anime",
+        "name": "在下坂本"
+      },
+      "anime-a453": {
+        "id": "anime-a453",
+        "kind": "anime",
+        "name": "我们的重置人生"
+      },
+      "anime-1fed": {
+        "id": "anime-1fed",
+        "kind": "anime",
+        "name": "拔旗恶役"
+      },
+      "anime-68c4": {
+        "id": "anime-68c4",
+        "kind": "anime",
+        "name": "无能者娜娜"
+      },
+      "anime-4b92": {
+        "id": "anime-4b92",
+        "kind": "anime",
+        "name": "见面五秒开始战斗"
+      },
+      "anime-2230": {
+        "id": "anime-2230",
+        "kind": "anime",
+        "name": "蓝色监狱"
+      },
+      "anime-dc04": {
+        "id": "anime-dc04",
+        "kind": "anime",
+        "name": "达尔文游戏"
+      },
+      "anime-9dd0": {
+        "id": "anime-9dd0",
+        "kind": "anime",
+        "name": "点兔"
+      },
+      "anime-new-game-6fe7": {
+        "id": "anime-new-game-6fe7",
+        "kind": "anime",
+        "name": "new game"
+      },
+      "anime-cc62": {
+        "id": "anime-cc62",
+        "kind": "anime",
+        "name": "川柳少女"
+      },
+      "anime-ce65": {
+        "id": "anime-ce65",
+        "kind": "anime",
+        "name": "炽天使"
+      },
+      "anime-ecc7": {
+        "id": "anime-ecc7",
+        "kind": "anime",
+        "name": "虚构推理"
+      },
+      "anime-56da": {
+        "id": "anime-56da",
+        "kind": "anime",
+        "name": "公主联结"
+      },
+      "anime-9228": {
+        "id": "anime-9228",
+        "kind": "anime",
+        "name": "异世界药剂师"
+      },
+      "anime-77b0": {
+        "id": "anime-77b0",
+        "kind": "anime",
+        "name": "退队勇者"
+      },
+      "anime-c105": {
+        "id": "anime-c105",
+        "kind": "anime",
+        "name": "邻家索菲"
+      },
+      "anime-1313": {
+        "id": "anime-1313",
+        "kind": "anime",
+        "name": "侦探已死"
+      },
+      "anime-356e": {
+        "id": "anime-356e",
+        "kind": "anime",
+        "name": "理科生坠入情网"
+      },
+      "anime-3ff5": {
+        "id": "anime-3ff5",
+        "kind": "anime",
+        "name": "实教"
+      },
+      "anime-0764": {
+        "id": "anime-0764",
+        "kind": "anime",
+        "name": "无神世界"
+      },
+      "anime-31d1": {
+        "id": "anime-31d1",
+        "kind": "anime",
+        "name": "矢守同学"
+      },
+      "anime-35ab": {
+        "id": "anime-35ab",
+        "kind": "anime",
+        "name": "久保同学"
+      },
+      "anime-relife-4a4f": {
+        "id": "anime-relife-4a4f",
+        "kind": "anime",
+        "name": "relife"
+      },
+      "anime-5b8d": {
+        "id": "anime-5b8d",
+        "kind": "anime",
+        "name": "尖帽子的魔法工坊"
+      },
+      "anime-iii-b943": {
+        "id": "anime-iii-b943",
+        "kind": "anime",
+        "name": "赛马娘 III"
+      },
+      "anime-ave-mujica-eabd": {
+        "id": "anime-ave-mujica-eabd",
+        "kind": "anime",
+        "name": "Ave Mujica"
+      },
+      "anime-3ae5": {
+        "id": "anime-3ae5",
+        "kind": "anime",
+        "name": "夜水母"
+      },
+      "anime-928b": {
+        "id": "anime-928b",
+        "kind": "anime",
+        "name": "推子后半"
+      },
+      "anime-2-e512": {
+        "id": "anime-2-e512",
+        "kind": "anime",
+        "name": "边缘行者 2"
+      },
+      "anime-eefd": {
+        "id": "anime-eefd",
+        "kind": "anime",
+        "name": "终物语"
+      },
+      "anime-jo7-feed": {
+        "id": "anime-jo7-feed",
+        "kind": "anime",
+        "name": "jo7"
+      },
+      "anime-eva-f9fc": {
+        "id": "anime-eva-f9fc",
+        "kind": "anime",
+        "name": "eva"
+      },
+      "anime-2698": {
+        "id": "anime-2698",
+        "kind": "anime",
+        "name": "巨人"
+      },
+      "anime-c927": {
+        "id": "anime-c927",
+        "kind": "anime",
+        "name": "咒术"
+      },
+      "anime-fate-3a1e": {
+        "id": "anime-fate-3a1e",
+        "kind": "anime",
+        "name": "fate"
+      },
+      "anime-0ef7": {
+        "id": "anime-0ef7",
+        "kind": "anime",
+        "name": "末日三问"
+      },
+      "anime-26c3": {
+        "id": "anime-26c3",
+        "kind": "anime",
+        "name": "冰海二"
+      },
+      "anime-fd98": {
+        "id": "anime-fd98",
+        "kind": "anime",
+        "name": "只要长得可爱"
+      },
+      "anime-2a15": {
+        "id": "anime-2a15",
+        "kind": "anime",
+        "name": "可塑性记忆"
+      },
+      "anime-62c2": {
+        "id": "anime-62c2",
+        "kind": "anime",
+        "name": "日常"
+      },
+      "anime-9bfb": {
+        "id": "anime-9bfb",
+        "kind": "anime",
+        "name": "瓦尼塔斯"
+      }
+    },
+    "characters": {
+      "char-be89": {
+        "id": "char-be89",
+        "kind": "character",
+        "name": "萌王"
+      },
+      "char-6964": {
+        "id": "char-6964",
+        "kind": "character",
+        "name": "帝王"
+      },
+      "char-4523": {
+        "id": "char-4523",
+        "kind": "character",
+        "name": "谭雅"
+      },
+      "char-aaa3": {
+        "id": "char-aaa3",
+        "kind": "character",
+        "name": "神山识"
+      },
+      "char-9673": {
+        "id": "char-9673",
+        "kind": "character",
+        "name": "小睦"
+      },
+      "char-ca6b": {
+        "id": "char-ca6b",
+        "kind": "character",
+        "name": "洛神"
+      },
+      "char-1418": {
+        "id": "char-1418",
+        "kind": "character",
+        "name": "小忍"
+      },
+      "char-fab0": {
+        "id": "char-fab0",
+        "kind": "character",
+        "name": "赫萝"
+      },
+      "char-1a61": {
+        "id": "char-1a61",
+        "kind": "character",
+        "name": "惠惠"
+      },
+      "char-070e": {
+        "id": "char-070e",
+        "kind": "character",
+        "name": "少主"
+      },
+      "char-3f18": {
+        "id": "char-3f18",
+        "kind": "character",
+        "name": "神子"
+      },
+      "char-cc-20b8": {
+        "id": "char-cc-20b8",
+        "kind": "character",
+        "name": "cc"
+      },
+      "char-83da": {
+        "id": "char-83da",
+        "kind": "character",
+        "name": "相麻堇"
+      },
+      "char-4b54": {
+        "id": "char-4b54",
+        "kind": "character",
+        "name": "助手"
+      },
+      "char-98b4": {
+        "id": "char-98b4",
+        "kind": "character",
+        "name": "炮姐"
+      },
+      "char-cde6": {
+        "id": "char-cde6",
+        "kind": "character",
+        "name": "莲华"
+      },
+      "char-ddcd": {
+        "id": "char-ddcd",
+        "kind": "character",
+        "name": "爱音"
+      },
+      "char-dcb8": {
+        "id": "char-dcb8",
+        "kind": "character",
+        "name": "要乐奈"
+      },
+      "char-5aab": {
+        "id": "char-5aab",
+        "kind": "character",
+        "name": "玉子"
+      },
+      "char-fb5f": {
+        "id": "char-fb5f",
+        "kind": "character",
+        "name": "茶座"
+      },
+      "char-16fc": {
+        "id": "char-16fc",
+        "kind": "character",
+        "name": "白/休比"
+      },
+      "char-a2c4": {
+        "id": "char-a2c4",
+        "kind": "character",
+        "name": "三叶"
+      },
+      "char-445a": {
+        "id": "char-445a",
+        "kind": "character",
+        "name": "维多利加"
+      },
+      "char-2c6f": {
+        "id": "char-2c6f",
+        "kind": "character",
+        "name": "绢旗最爱"
+      },
+      "char-6925": {
+        "id": "char-6925",
+        "kind": "character",
+        "name": "蕾娜"
+      },
+      "char-45fd": {
+        "id": "char-45fd",
+        "kind": "character",
+        "name": "高木"
+      },
+      "char-236d": {
+        "id": "char-236d",
+        "kind": "character",
+        "name": "辉夜"
+      },
+      "char-6308": {
+        "id": "char-6308",
+        "kind": "character",
+        "name": "温水"
+      },
+      "char-aa97": {
+        "id": "char-aa97",
+        "kind": "character",
+        "name": "鲁迪"
+      },
+      "char-3e7a": {
+        "id": "char-3e7a",
+        "kind": "character",
+        "name": "慎平"
+      },
+      "char-01b8": {
+        "id": "char-01b8",
+        "kind": "character",
+        "name": "阿良良木"
+      },
+      "char-49c6": {
+        "id": "char-49c6",
+        "kind": "character",
+        "name": "辛梅尔"
+      },
+      "char-2900": {
+        "id": "char-2900",
+        "kind": "character",
+        "name": "结束祈"
+      },
+      "char-2725": {
+        "id": "char-2725",
+        "kind": "character",
+        "name": "小麻吕"
+      }
+    },
+    "voiceActors": {
+      "va-7193": {
+        "id": "va-7193",
+        "kind": "voiceActor",
+        "name": "凹酱"
+      },
+      "va-b306": {
+        "id": "va-b306",
+        "kind": "voiceActor",
+        "name": "神谷浩史"
+      }
+    }
+  },
+  "annualAnime": [
+    {
+      "year": "17前",
+      "animeId": "anime-ed80"
+    },
+    {
+      "year": "18",
+      "animeId": "anime-1ff8"
+    },
+    {
+      "year": "19",
+      "animeId": "anime-jojo-f8cd"
+    },
+    {
+      "year": "20",
+      "animeId": "anime-79f3"
+    },
+    {
+      "year": "21",
+      "animeId": "anime-ii-38fa"
+    },
+    {
+      "year": "22",
+      "animeId": "anime-3d26"
+    },
+    {
+      "year": "23",
+      "animeId": "anime-15ca"
+    },
+    {
+      "year": "24",
+      "animeId": "anime-mygo-27e2"
+    },
+    {
+      "year": "25",
+      "animeId": "anime-0a0d"
+    },
+    {
+      "year": "26",
+      "animeId": "anime-8a92"
+    }
+  ],
+  "animeTierWall": {
+    "defaultView": "poster",
+    "watchingBadgeLabel": "在看",
+    "tiers": [
+      {
+        "id": "tier-s-plus",
+        "label": "S++",
+        "color": "#e11d48",
+        "entries": [
+          {
+            "animeId": "anime-jojo-f8cd"
+          },
+          {
+            "animeId": "anime-ii-38fa"
+          },
+          {
+            "animeId": "anime-79f3"
+          },
+          {
+            "animeId": "anime-mygo-27e2"
+          },
+          {
+            "animeId": "anime-0a0d"
+          },
+          {
+            "animeId": "anime-9c61"
+          },
+          {
+            "animeId": "anime-3d26"
+          },
+          {
+            "animeId": "anime-ebd6"
+          },
+          {
+            "animeId": "anime-8a92"
+          }
+        ]
+      },
+      {
+        "id": "tier-s",
+        "label": "S",
+        "color": "#f59e0b",
+        "entries": [
+          {
+            "animeId": "anime-6f1c"
+          },
+          {
+            "animeId": "anime-467b"
+          },
+          {
+            "animeId": "anime-3afc"
+          },
+          {
+            "animeId": "anime-6eda"
+          },
+          {
+            "animeId": "anime-1ce7"
+          },
+          {
+            "animeId": "anime-b11d"
+          },
+          {
+            "animeId": "anime-d872"
+          },
+          {
+            "animeId": "anime-23fb"
+          },
+          {
+            "animeId": "anime-86-5ef9"
+          },
+          {
+            "animeId": "anime-dn-363d"
+          },
+          {
+            "animeId": "anime-cl-123f"
+          },
+          {
+            "animeId": "anime-fcd7"
+          },
+          {
+            "animeId": "anime-2296"
+          },
+          {
+            "animeId": "anime-9e3f"
+          },
+          {
+            "animeId": "anime-15ca"
+          },
+          {
+            "animeId": "anime-d01e"
+          },
+          {
+            "animeId": "anime-3121"
+          },
+          {
+            "animeId": "anime-7eb0"
+          },
+          {
+            "animeId": "anime-c948"
+          },
+          {
+            "animeId": "anime-ed80"
+          },
+          {
+            "animeId": "anime-7825"
+          },
+          {
+            "animeId": "anime-8fc5"
+          },
+          {
+            "animeId": "anime-hell-sing-2e6c"
+          },
+          {
+            "animeId": "anime-d0e9"
+          },
+          {
+            "animeId": "anime-5e46"
+          },
+          {
+            "animeId": "anime-1539"
+          },
+          {
+            "animeId": "anime-9267"
+          },
+          {
+            "animeId": "anime-6940",
+            "remark": "动画第一季"
+          },
+          {
+            "animeId": "anime-f36e"
+          },
+          {
+            "animeId": "anime-9722"
+          },
+          {
+            "animeId": "anime-gbc-088d"
+          },
+          {
+            "animeId": "anime-73e9"
+          },
+          {
+            "animeId": "anime-c090"
+          },
+          {
+            "animeId": "anime-efaa"
+          },
+          {
+            "animeId": "anime-9c9f"
+          },
+          {
+            "animeId": "anime-daf7"
+          },
+          {
+            "animeId": "anime-2ba8"
+          },
+          {
+            "animeId": "anime-48f7"
+          },
+          {
+            "animeId": "anime-8d0d"
+          },
+          {
+            "animeId": "anime-6bd0"
+          },
+          {
+            "animeId": "anime-7abb"
+          },
+          {
+            "animeId": "anime-317c"
+          },
+          {
+            "animeId": "anime-47fe"
+          },
+          {
+            "animeId": "anime-7c1c"
+          },
+          {
+            "animeId": "anime-4d9a"
+          }
+        ]
+      },
+      {
+        "id": "tier-a",
+        "label": "A",
+        "color": "#6366f1",
+        "entries": [
+          {
+            "animeId": "anime-6427"
+          },
+          {
+            "animeId": "anime-e258"
+          },
+          {
+            "animeId": "anime-ae26"
+          },
+          {
+            "animeId": "anime-e6a5"
+          },
+          {
+            "animeId": "anime-d8bc"
+          },
+          {
+            "animeId": "anime-6641"
+          },
+          {
+            "animeId": "anime-399a"
+          },
+          {
+            "animeId": "anime-ee45"
+          },
+          {
+            "animeId": "anime-b7cd"
+          },
+          {
+            "animeId": "anime-c723",
+            "remark": "第一季"
+          },
+          {
+            "animeId": "anime-0736",
+            "remark": "前两季"
+          },
+          {
+            "animeId": "anime-1589",
+            "remark": "前两季"
+          },
+          {
+            "animeId": "anime-e510"
+          },
+          {
+            "animeId": "anime-904c"
+          },
+          {
+            "animeId": "anime-fb58"
+          },
+          {
+            "animeId": "anime-45f7"
+          },
+          {
+            "animeId": "anime-go-sick-3120"
+          },
+          {
+            "animeId": "anime-61b7"
+          },
+          {
+            "animeId": "anime-a7e2"
+          },
+          {
+            "animeId": "anime-a82e"
+          },
+          {
+            "animeId": "anime-458a"
+          },
+          {
+            "animeId": "anime-bddf"
+          },
+          {
+            "animeId": "anime-1d66"
+          },
+          {
+            "animeId": "anime-1ff8"
+          },
+          {
+            "animeId": "anime-f4c6"
+          },
+          {
+            "animeId": "anime-4452"
+          },
+          {
+            "animeId": "anime-3fbd"
+          },
+          {
+            "animeId": "anime-7a21"
+          },
+          {
+            "animeId": "anime-755e"
+          },
+          {
+            "animeId": "anime-d0e3"
+          },
+          {
+            "animeId": "anime-c536"
+          },
+          {
+            "animeId": "anime-9771"
+          },
+          {
+            "animeId": "anime-05ec"
+          },
+          {
+            "animeId": "anime-c8ab"
+          },
+          {
+            "animeId": "anime-9ce3"
+          },
+          {
+            "animeId": "anime-33f2"
+          },
+          {
+            "animeId": "anime-f1e2"
+          },
+          {
+            "animeId": "anime-5c9f"
+          },
+          {
+            "animeId": "anime-0133"
+          },
+          {
+            "animeId": "anime-085c"
+          },
+          {
+            "animeId": "anime-6236"
+          },
+          {
+            "animeId": "anime-1c20"
+          },
+          {
+            "animeId": "anime-85a7"
+          },
+          {
+            "animeId": "anime-one-room-31a8"
+          },
+          {
+            "animeId": "anime-593b"
+          },
+          {
+            "animeId": "anime-a088"
+          },
+          {
+            "animeId": "anime-7c6f"
+          },
+          {
+            "animeId": "anime-1de4"
+          },
+          {
+            "animeId": "anime-be2c"
+          },
+          {
+            "animeId": "anime-b3f4"
+          },
+          {
+            "animeId": "anime-fd4a"
+          },
+          {
+            "animeId": "anime-angel-beats-c2c5"
+          },
+          {
+            "animeId": "anime-2257"
+          },
+          {
+            "animeId": "anime-ef90"
+          },
+          {
+            "animeId": "anime-6fcd"
+          },
+          {
+            "animeId": "anime-4b0e"
+          },
+          {
+            "animeId": "anime-fe4d"
+          },
+          {
+            "animeId": "anime-3087"
+          },
+          {
+            "animeId": "anime-c3bd"
+          },
+          {
+            "animeId": "anime-a250"
+          },
+          {
+            "animeId": "anime-67d4"
+          },
+          {
+            "animeId": "anime-a520"
+          },
+          {
+            "animeId": "anime-4238"
+          },
+          {
+            "animeId": "anime-atri-0f85"
+          }
+        ]
+      },
+      {
+        "id": "tier-b",
+        "label": "B",
+        "color": "#10b981",
+        "entries": [
+          {
+            "animeId": "anime-fb04"
+          },
+          {
+            "animeId": "anime-bc9b"
+          },
+          {
+            "animeId": "anime-300-cbbc"
+          },
+          {
+            "animeId": "anime-2aae"
+          },
+          {
+            "animeId": "anime-5c24"
+          },
+          {
+            "animeId": "anime-7bd4"
+          },
+          {
+            "animeId": "anime-94f4"
+          },
+          {
+            "animeId": "anime-e9b9"
+          },
+          {
+            "animeId": "anime-a453"
+          },
+          {
+            "animeId": "anime-1fed"
+          },
+          {
+            "animeId": "anime-68c4"
+          },
+          {
+            "animeId": "anime-4b92"
+          },
+          {
+            "animeId": "anime-2230"
+          },
+          {
+            "animeId": "anime-dc04"
+          },
+          {
+            "animeId": "anime-9dd0"
+          },
+          {
+            "animeId": "anime-new-game-6fe7"
+          },
+          {
+            "animeId": "anime-cc62"
+          },
+          {
+            "animeId": "anime-ce65"
+          },
+          {
+            "animeId": "anime-ecc7"
+          },
+          {
+            "animeId": "anime-56da"
+          },
+          {
+            "animeId": "anime-9228"
+          },
+          {
+            "animeId": "anime-77b0"
+          },
+          {
+            "animeId": "anime-c105"
+          },
+          {
+            "animeId": "anime-1313"
+          },
+          {
+            "animeId": "anime-356e"
+          },
+          {
+            "animeId": "anime-3ff5"
+          },
+          {
+            "animeId": "anime-0764"
+          },
+          {
+            "animeId": "anime-31d1"
+          },
+          {
+            "animeId": "anime-35ab"
+          },
+          {
+            "animeId": "anime-relife-4a4f"
+          },
+          {
+            "animeId": "anime-5b8d"
+          }
+        ]
+      },
+      {
+        "id": "tier-c",
+        "label": "C",
+        "subtitle": "创伤纪念碑",
+        "color": "#64748b",
+        "entries": [
+          {
+            "animeId": "anime-iii-b943"
+          },
+          {
+            "animeId": "anime-ave-mujica-eabd"
+          },
+          {
+            "animeId": "anime-3ae5"
+          },
+          {
+            "animeId": "anime-928b"
+          },
+          {
+            "animeId": "anime-2-e512"
+          }
+        ]
+      }
+    ]
+  },
+  "characterWall": {
+    "displayStyle": "card",
+    "enableHoloEffect": true,
+    "sections": [
+      {
+        "id": "sec-s-plus",
+        "label": "S++",
+        "color": "#e11d48",
+        "entries": [
+          {
+            "characterId": "char-be89"
+          },
+          {
+            "characterId": "char-6964"
+          },
+          {
+            "characterId": "char-4523"
+          },
+          {
+            "characterId": "char-aaa3"
+          },
+          {
+            "characterId": "char-9673"
+          },
+          {
+            "characterId": "char-ca6b"
+          },
+          {
+            "characterId": "char-1418"
+          }
+        ]
+      },
+      {
+        "id": "sec-s",
+        "label": "S",
+        "color": "#f59e0b",
+        "entries": [
+          {
+            "characterId": "char-fab0"
+          },
+          {
+            "characterId": "char-1a61"
+          },
+          {
+            "characterId": "char-070e"
+          },
+          {
+            "characterId": "char-3f18"
+          },
+          {
+            "characterId": "char-cc-20b8"
+          },
+          {
+            "characterId": "char-83da"
+          },
+          {
+            "characterId": "char-4b54"
+          }
+        ]
+      },
+      {
+        "id": "sec-a",
+        "label": "A",
+        "color": "#6366f1",
+        "entries": [
+          {
+            "characterId": "char-98b4"
+          },
+          {
+            "characterId": "char-cde6"
+          },
+          {
+            "characterId": "char-ddcd"
+          },
+          {
+            "characterId": "char-dcb8"
+          },
+          {
+            "characterId": "char-5aab"
+          },
+          {
+            "characterId": "char-fb5f"
+          },
+          {
+            "characterId": "char-16fc"
+          },
+          {
+            "characterId": "char-a2c4"
+          },
+          {
+            "characterId": "char-445a"
+          },
+          {
+            "characterId": "char-2c6f"
+          },
+          {
+            "characterId": "char-6925"
+          },
+          {
+            "characterId": "char-45fd"
+          },
+          {
+            "characterId": "char-236d"
+          }
+        ]
+      },
+      {
+        "id": "sec-male",
+        "label": "男主",
+        "color": "#0ea5e9",
+        "entries": [
+          {
+            "characterId": "char-6308"
+          },
+          {
+            "characterId": "char-aa97"
+          },
+          {
+            "characterId": "char-3e7a"
+          },
+          {
+            "characterId": "char-01b8"
+          },
+          {
+            "characterId": "char-49c6"
+          }
+        ]
+      },
+      {
+        "id": "sec-daughter",
+        "label": "女儿",
+        "color": "#f97316",
+        "warmStyle": true,
+        "entries": [
+          {
+            "characterId": "char-2900"
+          },
+          {
+            "characterId": "char-2725"
+          }
+        ]
+      }
+    ]
+  },
+  "watchStatus": {
+    "watching": [
+      {
+        "animeId": "anime-4d9a"
+      },
+      {
+        "animeId": "anime-7c1c"
+      },
+      {
+        "animeId": "anime-eefd"
+      },
+      {
+        "animeId": "anime-jo7-feed"
+      },
+      {
+        "animeId": "anime-4238"
+      }
+    ],
+    "planToWatch": [
+      {
+        "animeId": "anime-eva-f9fc"
+      },
+      {
+        "animeId": "anime-2698"
+      },
+      {
+        "animeId": "anime-c927"
+      },
+      {
+        "animeId": "anime-fate-3a1e"
+      },
+      {
+        "animeId": "anime-0ef7"
+      },
+      {
+        "animeId": "anime-26c3"
+      },
+      {
+        "animeId": "anime-fd98"
+      },
+      {
+        "animeId": "anime-2a15"
+      },
+      {
+        "animeId": "anime-6bd0"
+      },
+      {
+        "animeId": "anime-62c2"
+      },
+      {
+        "animeId": "anime-9bfb"
+      }
+    ]
+  },
+  "rankings": {
+    "activeBoardId": "board-anime-h2l",
+    "allowVisitorSandbox": true,
+    "boards": [
+      {
+        "id": "board-anime-h2l",
+        "title": "我的番剧从夯到拉",
+        "presetType": "h2l",
+        "tiers": [
+          {
+            "id": "hang",
+            "label": "夯",
+            "color": "#E11D48",
+            "textColor": "#FFFFFF",
+            "itemIds": []
+          },
+          {
+            "id": "dingji",
+            "label": "顶级",
+            "color": "#F59E0B",
+            "textColor": "#1F2937",
+            "itemIds": []
+          },
+          {
+            "id": "renshangren",
+            "label": "人上人",
+            "color": "#FACC15",
+            "textColor": "#1F2937",
+            "itemIds": []
+          },
+          {
+            "id": "npc",
+            "label": "NPC",
+            "color": "#E7E5E4",
+            "textColor": "#374151",
+            "itemIds": []
+          },
+          {
+            "id": "lawanle",
+            "label": "拉完了",
+            "color": "#9CA3AF",
+            "textColor": "#111827",
+            "itemIds": []
+          }
+        ],
+        "poolItemIds": [
+          "rank-anime-jojo-f8cd",
+          "rank-anime-ii-38fa",
+          "rank-anime-79f3",
+          "rank-anime-mygo-27e2",
+          "rank-anime-0a0d",
+          "rank-anime-9c61",
+          "rank-anime-3d26",
+          "rank-anime-ebd6",
+          "rank-anime-8a92"
+        ],
+        "items": {
+          "rank-anime-jojo-f8cd": {
+            "id": "rank-anime-jojo-f8cd",
+            "label": "JOJO",
+            "entityRef": {
+              "kind": "anime",
+              "id": "anime-jojo-f8cd"
+            }
+          },
+          "rank-anime-ii-38fa": {
+            "id": "rank-anime-ii-38fa",
+            "label": "赛马娘 II",
+            "entityRef": {
+              "kind": "anime",
+              "id": "anime-ii-38fa"
+            }
+          },
+          "rank-anime-79f3": {
+            "id": "rank-anime-79f3",
+            "label": "谭雅战记",
+            "entityRef": {
+              "kind": "anime",
+              "id": "anime-79f3"
+            }
+          },
+          "rank-anime-mygo-27e2": {
+            "id": "rank-anime-mygo-27e2",
+            "label": "Mygo",
+            "entityRef": {
+              "kind": "anime",
+              "id": "anime-mygo-27e2"
+            }
+          },
+          "rank-anime-0a0d": {
+            "id": "rank-anime-0a0d",
+            "label": "无职转生",
+            "entityRef": {
+              "kind": "anime",
+              "id": "anime-0a0d"
+            }
+          },
+          "rank-anime-9c61": {
+            "id": "rank-anime-9c61",
+            "label": "碧蓝之海",
+            "entityRef": {
+              "kind": "anime",
+              "id": "anime-9c61"
+            }
+          },
+          "rank-anime-3d26": {
+            "id": "rank-anime-3d26",
+            "label": "狼与香辛料",
+            "entityRef": {
+              "kind": "anime",
+              "id": "anime-3d26"
+            }
+          },
+          "rank-anime-ebd6": {
+            "id": "rank-anime-ebd6",
+            "label": "君名",
+            "entityRef": {
+              "kind": "anime",
+              "id": "anime-ebd6"
+            }
+          },
+          "rank-anime-8a92": {
+            "id": "rank-anime-8a92",
+            "label": "物语系列",
+            "entityRef": {
+              "kind": "anime",
+              "id": "anime-8a92"
+            }
+          }
+        },
+        "subtitle": "已预载 S++ 殿堂番剧，拖入档位开排"
+      }
+    ]
+  }
+}

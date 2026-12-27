@@ -1,0 +1,420 @@
+{
+  "schemaVersion": 2,
+  "meta": {
+    "title": "AnimeBento 示范痛板",
+    "description": "精简示范数据，适合 Fork 用户快速试用与替换",
+    "githubBranch": "main",
+    "dataFilePath": "public/data.json",
+    "hideEditButton": false
+  },
+  "profile": {
+    "nickname": "Demo 漫迷",
+    "otakuSinceYear": 2018,
+    "bio": "这是一份精简示范痛板，点击 DIY 编辑模式即可改成你的专属番剧墙！",
+    "favoriteVoiceActorIds": [
+      "va-1743",
+      "va-961e"
+    ],
+    "tags": [
+      "示范模板",
+      "欢迎 Fork"
+    ]
+  },
+  "theme": {
+    "mode": "light",
+    "preset": "bento-light",
+    "accentColor": "#4F46E5",
+    "backgroundType": "gradient",
+    "backgroundValue": "linear-gradient(135deg, #f8fafc 0%, #eef2ff 52%, #fdf2f8 100%)",
+    "cardRadius": 20,
+    "glassBlur": 12,
+    "glassOpacity": 0.82
+  },
+  "layout": [
+    {
+      "id": "hero",
+      "enabled": true,
+      "span": "full"
+    },
+    {
+      "id": "annualTimeline",
+      "enabled": true,
+      "span": "full"
+    },
+    {
+      "id": "animeTierWall",
+      "enabled": true,
+      "span": "full"
+    },
+    {
+      "id": "characterWall",
+      "enabled": true,
+      "span": "full"
+    },
+    {
+      "id": "watchStatus",
+      "enabled": true,
+      "span": "half"
+    },
+    {
+      "id": "h2lRanking",
+      "enabled": true,
+      "span": "full"
+    },
+    {
+      "id": "guestbook",
+      "enabled": false,
+      "span": "full"
+    }
+  ],
+  "catalog": {
+    "anime": {
+      "anime-2cf8": {
+        "id": "anime-2cf8",
+        "kind": "anime",
+        "name": "葬送的芙莉莲",
+        "year": 2023,
+        "tags": [
+          "奇幻",
+          "治愈"
+        ]
+      },
+      "anime-0ad2": {
+        "id": "anime-0ad2",
+        "kind": "anime",
+        "name": "孤独摇滚！",
+        "year": 2022,
+        "tags": [
+          "音乐",
+          "日常"
+        ]
+      },
+      "anime-6fb9": {
+        "id": "anime-6fb9",
+        "kind": "anime",
+        "name": "命运石之门",
+        "year": 2011,
+        "tags": [
+          "科幻",
+          "悬疑"
+        ]
+      },
+      "anime-b11d": {
+        "id": "anime-b11d",
+        "kind": "anime",
+        "name": "冰菓",
+        "year": 2012,
+        "tags": [
+          "日常",
+          "推理"
+        ]
+      },
+      "anime-c090": {
+        "id": "anime-c090",
+        "kind": "anime",
+        "name": "跃动青春",
+        "year": 2023,
+        "tags": [
+          "校园",
+          "青春"
+        ]
+      },
+      "anime-73e9": {
+        "id": "anime-73e9",
+        "kind": "anime",
+        "name": "迷宫饭",
+        "year": 2024,
+        "tags": [
+          "奇幻",
+          "美食"
+        ]
+      },
+      "anime-62c2": {
+        "id": "anime-62c2",
+        "kind": "anime",
+        "name": "日常",
+        "year": 2011,
+        "tags": [
+          "搞笑",
+          "日常"
+        ]
+      }
+    },
+    "characters": {
+      "char-6454": {
+        "id": "char-6454",
+        "kind": "character",
+        "name": "芙莉莲",
+        "sourceWork": "葬送的芙莉莲",
+        "sourceAnimeId": "anime-2cf8"
+      },
+      "char-c918": {
+        "id": "char-c918",
+        "kind": "character",
+        "name": "后藤一里",
+        "sourceWork": "孤独摇滚！",
+        "sourceAnimeId": "anime-0ad2"
+      },
+      "char-c1cc": {
+        "id": "char-c1cc",
+        "kind": "character",
+        "name": "牧濑红莉栖",
+        "sourceWork": "命运石之门",
+        "sourceAnimeId": "anime-6fb9"
+      }
+    },
+    "voiceActors": {
+      "va-1743": {
+        "id": "va-1743",
+        "kind": "voiceActor",
+        "name": "种崎敦美"
+      },
+      "va-961e": {
+        "id": "va-961e",
+        "kind": "voiceActor",
+        "name": "花泽香菜"
+      }
+    }
+  },
+  "annualAnime": [
+    {
+      "year": "2022",
+      "animeId": "anime-0ad2",
+      "comment": "摇滚与青春"
+    },
+    {
+      "year": "2023",
+      "animeId": "anime-2cf8",
+      "comment": "年度治愈神作"
+    },
+    {
+      "year": "2024",
+      "animeId": "anime-73e9",
+      "comment": "地下城美食之旅"
+    }
+  ],
+  "animeTierWall": {
+    "defaultView": "poster",
+    "watchingBadgeLabel": "在看",
+    "tiers": [
+      {
+        "id": "tier-s-plus",
+        "label": "S++",
+        "color": "#e11d48",
+        "entries": [
+          {
+            "animeId": "anime-2cf8"
+          },
+          {
+            "animeId": "anime-0ad2"
+          }
+        ]
+      },
+      {
+        "id": "tier-s",
+        "label": "S",
+        "color": "#f59e0b",
+        "entries": [
+          {
+            "animeId": "anime-6fb9"
+          },
+          {
+            "animeId": "anime-b11d"
+          }
+        ]
+      },
+      {
+        "id": "tier-a",
+        "label": "A",
+        "color": "#6366f1",
+        "entries": [
+          {
+            "animeId": "anime-c090"
+          },
+          {
+            "animeId": "anime-73e9"
+          }
+        ]
+      },
+      {
+        "id": "tier-b",
+        "label": "B",
+        "color": "#10b981",
+        "entries": [
+          {
+            "animeId": "anime-62c2"
+          }
+        ]
+      },
+      {
+        "id": "tier-c",
+        "label": "C",
+        "subtitle": "乐子防雷区",
+        "color": "#64748b",
+        "entries": []
+      }
+    ]
+  },
+  "characterWall": {
+    "displayStyle": "card",
+    "enableHoloEffect": true,
+    "sections": [
+      {
+        "id": "sec-s-plus",
+        "label": "S++",
+        "color": "#e11d48",
+        "entries": [
+          {
+            "characterId": "char-6454"
+          }
+        ]
+      },
+      {
+        "id": "sec-s",
+        "label": "S",
+        "color": "#f59e0b",
+        "entries": [
+          {
+            "characterId": "char-c918"
+          }
+        ]
+      },
+      {
+        "id": "sec-a",
+        "label": "A",
+        "color": "#6366f1",
+        "entries": [
+          {
+            "characterId": "char-c1cc"
+          }
+        ]
+      },
+      {
+        "id": "sec-male",
+        "label": "男主",
+        "color": "#0ea5e9",
+        "entries": []
+      },
+      {
+        "id": "sec-daughter",
+        "label": "女儿",
+        "color": "#f97316",
+        "warmStyle": true,
+        "entries": []
+      }
+    ]
+  },
+  "watchStatus": {
+    "watching": [
+      {
+        "animeId": "anime-73e9",
+        "progress": "EP 12"
+      }
+    ],
+    "planToWatch": [
+      {
+        "animeId": "anime-62c2",
+        "priority": "normal"
+      }
+    ]
+  },
+  "rankings": {
+    "activeBoardId": "board-demo-h2l",
+    "allowVisitorSandbox": true,
+    "boards": [
+      {
+        "id": "board-demo-h2l",
+        "title": "示范榜单：番剧从夯到拉",
+        "presetType": "h2l",
+        "tiers": [
+          {
+            "id": "hang",
+            "label": "夯",
+            "color": "#E11D48",
+            "textColor": "#FFFFFF",
+            "itemIds": [
+              "rank-anime-2cf8"
+            ]
+          },
+          {
+            "id": "dingji",
+            "label": "顶级",
+            "color": "#F59E0B",
+            "textColor": "#1F2937",
+            "itemIds": []
+          },
+          {
+            "id": "renshangren",
+            "label": "人上人",
+            "color": "#FACC15",
+            "textColor": "#1F2937",
+            "itemIds": []
+          },
+          {
+            "id": "npc",
+            "label": "NPC",
+            "color": "#E7E5E4",
+            "textColor": "#374151",
+            "itemIds": []
+          },
+          {
+            "id": "lawanle",
+            "label": "拉完了",
+            "color": "#9CA3AF",
+            "textColor": "#111827",
+            "itemIds": []
+          }
+        ],
+        "poolItemIds": [
+          "rank-anime-0ad2",
+          "rank-anime-6fb9",
+          "rank-anime-b11d",
+          "rank-anime-c090"
+        ],
+        "items": {
+          "rank-anime-2cf8": {
+            "id": "rank-anime-2cf8",
+            "label": "葬送的芙莉莲",
+            "entityRef": {
+              "kind": "anime",
+              "id": "anime-2cf8"
+            }
+          },
+          "rank-anime-0ad2": {
+            "id": "rank-anime-0ad2",
+            "label": "孤独摇滚！",
+            "entityRef": {
+              "kind": "anime",
+              "id": "anime-0ad2"
+            }
+          },
+          "rank-anime-6fb9": {
+            "id": "rank-anime-6fb9",
+            "label": "命运石之门",
+            "entityRef": {
+              "kind": "anime",
+              "id": "anime-6fb9"
+            }
+          },
+          "rank-anime-b11d": {
+            "id": "rank-anime-b11d",
+            "label": "冰菓",
+            "entityRef": {
+              "kind": "anime",
+              "id": "anime-b11d"
+            }
+          },
+          "rank-anime-c090": {
+            "id": "rank-anime-c090",
+            "label": "跃动青春",
+            "entityRef": {
+              "kind": "anime",
+              "id": "anime-c090"
+            }
+          }
+        },
+        "subtitle": "Fork 后直接替换成你的个人清单即可"
+      }
+    ]
+  }
+}

@@ -1,0 +1,100 @@
+/* AnimeBento v1.2 — 轻量 3D 全息镭射吧唧 / 小卡光效 */
+
+.holo-item {
+  --holo-x: 50;
+  --holo-y: 50;
+  position: relative;
+  overflow: hidden;
+  border-radius: inherit;
+  transform: perspective(680px)
+    rotateX(calc((50 - var(--holo-y, 50)) * 0.2deg))
+    rotateY(calc((var(--holo-x, 50) - 50) * 0.2deg));
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.holo-item:hover,
+.holo-item:focus-visible {
+  will-change: transform;
+}
+
+.holo-item::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  background-image:
+    radial-gradient(
+      circle at calc(var(--holo-x, 50) * 1%) calc(var(--holo-y, 50) * 1%),
+      rgba(255, 255, 255, 0.62) 0%,
+      rgba(255, 255, 255, 0.12) 34%,
+      transparent 62%
+    ),
+    linear-gradient(
+      125deg,
+      rgba(255, 94, 168, 0.42) 10%,
+      rgba(255, 224, 102, 0.36) 28%,
+      rgba(94, 240, 214, 0.42) 48%,
+      rgba(120, 166, 255, 0.42) 68%,
+      rgba(202, 128, 255, 0.42) 86%
+    );
+  background-size:
+    100% 100%,
+    190% 190%;
+  background-position:
+    center,
+    calc(var(--holo-x, 50) * 1%) calc(var(--holo-y, 50) * 1%);
+  mix-blend-mode: color-dodge;
+  transition: opacity 220ms ease;
+}
+
+.holo-item::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.32) 48%,
+    rgba(196, 181, 253, 0.28) 54%,
+    transparent 80%
+  );
+  background-size: 200% 200%;
+  background-position: calc(var(--holo-x, 50) * 1%) calc(var(--holo-y, 50) * 1%);
+  mix-blend-mode: soft-light;
+  transition: opacity 220ms ease;
+}
+
+.holo-item:hover::after,
+.holo-item:focus-visible::after,
+.holo-item:hover::before,
+.holo-item:focus-visible::before,
+button:focus-visible .holo-item::after,
+button:focus-visible .holo-item::before {
+  opacity: 0.78;
+}
+
+.holo-item--badge {
+  border-radius: 9999px;
+}
+
+/* 性能与无障碍降级：减弱动态效果或无悬停设备上彻底禁用 3D 倾斜与虹彩光效 */
+@media (prefers-reduced-motion: reduce), (hover: none) {
+  .holo-item {
+    transform: none !important;
+    transition: none !important;
+    will-change: auto;
+  }
+
+  .holo-item::before,
+  .holo-item::after {
+    display: none !important;
+    opacity: 0 !important;
+  }
+}

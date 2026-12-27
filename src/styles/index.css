@@ -1,0 +1,42 @@
+@import 'tailwindcss';
+@import './themes.css';
+@import './holo.css';
+
+@layer base {
+  html,
+  body {
+    min-height: 100%;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family:
+      'Inter',
+      'PingFang SC',
+      'Hiragino Sans GB',
+      'Microsoft YaHei',
+      system-ui,
+      -apple-system,
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.bento-surface {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--card-radius);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.bento-surface:hover {
+  background-color: var(--bg-surface-hover);
+}
+
+.daughter-warm-surface {
+  background-color: var(--daughter-warm-bg);
+  border: 1px solid var(--daughter-warm-border);
+  border-radius: var(--card-radius);
+}

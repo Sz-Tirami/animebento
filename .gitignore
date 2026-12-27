@@ -1,0 +1,18 @@
+node_modules/
+dist/
+dist-ssr/
+coverage/
+*.local
+.env
+.env.*
+.DS_Store
+Thumbs.db
+*.log
+
+# Internal engineering drafts & local scripts
+WORKFLOW_v*.md
+PROGRESS.md
+PROJECT_SPEC.md
+docs/FEEDBACK_*_DRAFT.md
+initial-data.json
+start-animebento.bat
