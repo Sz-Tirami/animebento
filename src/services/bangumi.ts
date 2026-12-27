@@ -670,7 +670,7 @@ export async function fetchSubjectRelations(
   }
 
   const json = await fetchJsonWithRetry(
-    `https://api.bgm.tv/v0/subjects/${bangumiId}/relations`,
+    `https://api.bgm.tv/v0/subjects/${bangumiId}/subjects`,
     {
       method: 'GET',
       headers: { ...BANGUMI_GET_HEADERS },

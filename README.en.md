@@ -3,13 +3,13 @@
 [简体中文](./README.md) | **English**
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-blue.svg)](./LICENSE)
-[![Version: v1.2.0](https://img.shields.io/badge/Version-v1.2.0-6366f1.svg)](https://github.com/Sz-Tirami/animebento/releases/tag/v1.2.0)
+[![Version: v1.2.1](https://img.shields.io/badge/Version-v1.2.1-6366f1.svg)](https://github.com/Sz-Tirami/animebento/releases/tag/v1.2.1)
 [![Deploy with Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?logo=vercel&logoColor=white)](https://vercel.com/new)
 [![Deploy to Cloudflare Pages](https://img.shields.io/badge/Deploy-Cloudflare%20Pages-F38020?logo=cloudflarepages&logoColor=white)](https://dash.cloudflare.com/?to=/:account/pages)
 
 AnimeBento is a purely static, data-driven anime profile ("ita-board") and ranking site. All content lives in a single [`public/data.json`](./public/data.json) file with no backend or database required. Fork the repo to launch on GitHub Pages, Cloudflare Pages, or Vercel in minutes and maintain your own anime homepage long-term.
 
-> Current version: **v1.2.0** (Data contract: `schemaVersion: 2`; v1.2 incremental spec in [`docs/DATA_CONTRACT_v1.2.md`](./docs/DATA_CONTRACT_v1.2.md); legacy `schemaVersion: 1` `data.json` files and browser `draft:v1` drafts auto-upgrade losslessly to v2 on open — no manual migration needed)
+> Current version: **v1.2.1** (Data contract: `schemaVersion: 2`; v1.2 incremental spec in [`docs/DATA_CONTRACT_v1.2.md`](./docs/DATA_CONTRACT_v1.2.md); legacy `schemaVersion: 1` `data.json` files and browser `draft:v1` drafts auto-upgrade losslessly to v2 on open — no manual migration needed)
 
 ---
 

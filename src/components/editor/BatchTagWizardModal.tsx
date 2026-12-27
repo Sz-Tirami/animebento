@@ -1,16 +1,17 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
   CheckCircle2,
   Loader2,
   Plus,
   SkipForward,
   Sparkles,
+  Square,
   Tag,
   Undo2,
   X,
 } from 'lucide-react';
 import { COMMON_ANIME_TAGS } from '../../data/defaults';
-import { fetchSubjectTags } from '../../services/bangumi';
+import { fetchSubjectTags, searchBangumi } from '../../services/bangumi';
 import { useAppStore } from '../../store/useAppStore';
 import type { AnimeEntity, AnimeTierGroup } from '../../types/schema';
 import { CoverImage } from '../common/CoverImage';
@@ -92,6 +93,25 @@ function cloneTagsSnapshot(tags: string[] | undefined): string[] | undefined {
   return [...tags];
 }
 
+function sleepAbortable(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal.aborted) {
+      resolve();
+      return;
+    }
+    const onAbort = () => {
+      window.clearTimeout(timer);
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    };
+    const timer = window.setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
 function BatchTagWizardSession({
   onClose,
   initialFilter,
@@ -164,15 +184,34 @@ function BatchTagWizardSession({
   const [savedCount, setSavedCount] = useState(0);
   const [skippedCount, setSkippedCount] = useState(0);
 
+  // 一键自动批量打标状态（仅用户手动点击启动）
+  const [autoRunning, setAutoRunning] = useState(false);
+  const [autoProgress, setAutoProgress] = useState<{
+    processed: number;
+    total: number;
+    succeeded: number;
+    missed: number;
+    status: 'running' | 'done' | 'stopped';
+  } | null>(null);
+
   const abortRef = useRef<AbortController | null>(null);
+  const autoAbortRef = useRef<AbortController | null>(null);
   const isMountedRef = useRef(true);
 
-  const abortInFlight = () => {
+  const abortAuto = useCallback(() => {
+    if (autoAbortRef.current) {
+      autoAbortRef.current.abort();
+      autoAbortRef.current = null;
+    }
+  }, []);
+
+  const abortInFlight = useCallback(() => {
     if (abortRef.current) {
       abortRef.current.abort();
       abortRef.current = null;
     }
-  };
+    abortAuto();
+  }, [abortAuto]);
 
   const resetSuggestions = () => {
     abortInFlight();
@@ -207,7 +246,7 @@ function BatchTagWizardSession({
       window.removeEventListener('keydown', handleKeyDown);
       popEscapeHandler(escapeId);
     };
-  }, [escapeId]);
+  }, [escapeId, abortInFlight]);
 
   const total = queue.length;
   const isDone = total === 0 || currentIndex >= total;
@@ -226,8 +265,9 @@ function BatchTagWizardSession({
   };
 
   const handleSwitchFilter = (nextFilter: BatchTagQueueFilter) => {
-    if (nextFilter === queueFilter) return;
+    if (autoRunning || nextFilter === queueFilter) return;
     resetSuggestions();
+    setAutoProgress(null);
     setQueueFilter(nextFilter);
     const nextQueue = nextFilter === 'untagged' ? snapshot.untagged : snapshot.all;
     setCurrentIndex(0);
@@ -298,8 +338,167 @@ function BatchTagWizardSession({
       });
   };
 
+  const handleAdoptTopFiveSuggestions = () => {
+    if (suggestions.length === 0 || autoRunning || draftTags.length >= MAX_TAGS) return;
+    setDraftTags((prev) => mergeTags(prev, suggestions.slice(0, 5)));
+  };
+
+  const handleStopAutoTag = () => {
+    abortAuto();
+  };
+
+  const handleStartAutoTag = async () => {
+    if (autoRunning || isDone) return;
+    resetSuggestions();
+
+    const controller = new AbortController();
+    autoAbortRef.current = controller;
+    setAutoRunning(true);
+
+    const startIndex = currentIndex;
+    const targetQueue = queue;
+    const runTotal = targetQueue.length - startIndex;
+    const catalogSnapshot = data.catalog.anime;
+
+    let processed = 0;
+    let succeeded = 0;
+    let missed = 0;
+    let nextIndex = startIndex;
+
+    setAutoProgress({
+      processed: 0,
+      total: runTotal,
+      succeeded: 0,
+      missed: 0,
+      status: 'running',
+    });
+
+    try {
+      for (let idx = startIndex; idx < targetQueue.length; idx += 1) {
+        if (controller.signal.aborted || !isMountedRef.current) break;
+
+        const entry = targetQueue[idx];
+        const anime = catalogSnapshot[entry.id];
+        if (!anime) {
+          processed += 1;
+          missed += 1;
+          nextIndex = idx + 1;
+          setAutoProgress({
+            processed,
+            total: runTotal,
+            succeeded,
+            missed,
+            status: 'running',
+          });
+          setSkippedCount((prev) => prev + 1);
+          setCurrentIndex(nextIndex);
+          continue;
+        }
+
+        const existingTags = anime.tags ? [...anime.tags] : [];
+        let resolvedId =
+          anime.bangumiId && anime.bangumiId > 0 ? anime.bangumiId : undefined;
+        let matchedBgmId: number | undefined;
+        let resolvedTags: string[] = [];
+
+        try {
+          if (!resolvedId) {
+            const results = await searchBangumi('anime', anime.name, controller.signal);
+            const firstId = results[0]?.bangumiId;
+            if (firstId && firstId > 0) {
+              resolvedId = firstId;
+              matchedBgmId = firstId;
+            }
+          }
+
+          if (controller.signal.aborted || !isMountedRef.current) break;
+
+          if (resolvedId) {
+            const fetchedTags = await fetchSubjectTags(resolvedId, controller.signal);
+            resolvedTags = fetchedTags.slice(0, 5);
+          }
+        } catch (error: unknown) {
+          if (isAbortError(error) || controller.signal.aborted || !isMountedRef.current) {
+            break;
+          }
+          resolvedTags = [];
+        }
+
+        if (controller.signal.aborted || !isMountedRef.current) break;
+
+        const mergedTags = mergeTags(existingTags, resolvedTags);
+        const hasNewTag = mergedTags.length > existingTags.length;
+
+        if (hasNewTag || (resolvedTags.length > 0 && mergedTags.length > 0)) {
+          updateAnimeEntity(entry.id, {
+            tags: mergedTags,
+            ...(matchedBgmId ? { bangumiId: matchedBgmId } : {}),
+          });
+          setHistory((prev) => [
+            ...prev,
+            {
+              index: idx,
+              animeId: entry.id,
+              prevTags: cloneTagsSnapshot(anime.tags),
+              action: 'saved',
+            },
+          ]);
+          setSavedCount((prev) => prev + 1);
+          succeeded += 1;
+        } else {
+          if (matchedBgmId) {
+            updateAnimeEntity(entry.id, { bangumiId: matchedBgmId });
+          }
+          setHistory((prev) => [
+            ...prev,
+            {
+              index: idx,
+              animeId: entry.id,
+              prevTags: cloneTagsSnapshot(anime.tags),
+              action: 'skipped',
+            },
+          ]);
+          setSkippedCount((prev) => prev + 1);
+          missed += 1;
+        }
+
+        processed += 1;
+        nextIndex = idx + 1;
+        setAutoProgress({
+          processed,
+          total: runTotal,
+          succeeded,
+          missed,
+          status: 'running',
+        });
+        setCurrentIndex(nextIndex);
+
+        if (idx < targetQueue.length - 1) {
+          await sleepAbortable(450, controller.signal);
+          if (controller.signal.aborted || !isMountedRef.current) break;
+        }
+      }
+    } finally {
+      if (autoAbortRef.current === controller) {
+        autoAbortRef.current = null;
+      }
+      if (isMountedRef.current) {
+        const finalStatus = controller.signal.aborted ? 'stopped' : 'done';
+        setAutoRunning(false);
+        setAutoProgress({
+          processed,
+          total: runTotal,
+          succeeded,
+          missed,
+          status: finalStatus,
+        });
+        loadTagsForIndex(targetQueue, nextIndex);
+      }
+    }
+  };
+
   const handleSaveAndNext = () => {
-    if (!currentEntry || !currentAnime) return;
+    if (autoRunning || !currentEntry || !currentAnime) return;
     resetSuggestions();
 
     const pending = parseTagList(tagInput);
@@ -327,7 +526,7 @@ function BatchTagWizardSession({
   };
 
   const handleSkip = () => {
-    if (!currentEntry || !currentAnime) return;
+    if (autoRunning || !currentEntry || !currentAnime) return;
     resetSuggestions();
 
     const prevTags = cloneTagsSnapshot(currentAnime.tags);
@@ -348,7 +547,7 @@ function BatchTagWizardSession({
   };
 
   const handleUndo = () => {
-    if (history.length === 0) return;
+    if (autoRunning || history.length === 0) return;
     resetSuggestions();
 
     const last = history[history.length - 1];
@@ -461,8 +660,9 @@ function BatchTagWizardSession({
               <button
                 type="button"
                 aria-pressed={queueFilter === 'untagged'}
+                disabled={autoRunning}
                 onClick={() => handleSwitchFilter('untagged')}
-                className="cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-all"
+                className="cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-50"
                 style={{
                   backgroundColor: queueFilter === 'untagged' ? 'var(--accent)' : 'transparent',
                   color: queueFilter === 'untagged' ? '#ffffff' : 'var(--text-secondary)',
@@ -473,8 +673,9 @@ function BatchTagWizardSession({
               <button
                 type="button"
                 aria-pressed={queueFilter === 'all'}
+                disabled={autoRunning}
                 onClick={() => handleSwitchFilter('all')}
-                className="cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-all"
+                className="cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-50"
                 style={{
                   backgroundColor: queueFilter === 'all' ? 'var(--accent)' : 'transparent',
                   color: queueFilter === 'all' ? '#ffffff' : 'var(--text-secondary)',
@@ -484,11 +685,53 @@ function BatchTagWizardSession({
               </button>
             </div>
 
-            <div className="flex items-center gap-3 text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+            <div className="flex flex-wrap items-center gap-2.5 text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+              {!isDone && !autoRunning && (
+                <button
+                  type="button"
+                  onClick={() => void handleStartAutoTag()}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition-opacity hover:opacity-85"
+                  style={{
+                    borderColor: 'var(--accent)',
+                    color: 'var(--accent)',
+                  }}
+                >
+                  <Sparkles className="h-3 w-3" aria-hidden="true" />
+                  <span>一键自动打标</span>
+                </button>
+              )}
+              {autoRunning && (
+                <button
+                  type="button"
+                  onClick={handleStopAutoTag}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/10 px-3 py-1 text-xs font-semibold text-rose-600 transition-opacity hover:opacity-85 dark:text-rose-300"
+                >
+                  <Square className="h-3 w-3 fill-current" aria-hidden="true" />
+                  <span>停止自动打标</span>
+                </button>
+              )}
               <span>已保存 <strong style={{ color: 'var(--text-primary)' }}>{savedCount}</strong></span>
               <span>已跳过 <strong style={{ color: 'var(--text-primary)' }}>{skippedCount}</strong></span>
             </div>
           </div>
+
+          {autoProgress && (
+            <div
+              role="status"
+              data-testid="batch-tag-auto-progress"
+              className="flex items-center gap-1.5 text-[11px] font-medium"
+              style={{ color: autoRunning ? 'var(--accent)' : 'var(--text-secondary)' }}
+            >
+              {autoRunning && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
+              <span>
+                {autoProgress.status === 'running'
+                  ? `自动打标中：已处理 ${autoProgress.processed}/${autoProgress.total}（成功 ${autoProgress.succeeded}，未命中 ${autoProgress.missed}）`
+                  : autoProgress.status === 'stopped'
+                    ? `已停止自动打标：已处理 ${autoProgress.processed}/${autoProgress.total}（成功 ${autoProgress.succeeded}，未命中 ${autoProgress.missed}）`
+                    : `自动打标完成：已处理 ${autoProgress.processed}/${autoProgress.total}（成功 ${autoProgress.succeeded}，未命中 ${autoProgress.missed}）`}
+              </span>
+            </div>
+          )}
 
           <div
             className="h-1.5 w-full overflow-hidden rounded-full"
@@ -705,7 +948,7 @@ function BatchTagWizardSession({
                   <button
                     type="button"
                     onClick={handleFetchSuggestions}
-                    disabled={!hasBangumiId || suggestionsLoading}
+                    disabled={!hasBangumiId || suggestionsLoading || autoRunning}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-45"
                     style={{
                       borderColor: 'var(--accent)',
@@ -744,9 +987,24 @@ function BatchTagWizardSession({
 
                 {suggestions.length > 0 && (
                   <div className="space-y-1.5">
-                    <p className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-                      点击建议胶囊即可采纳或取消（不会自动覆盖已有标签）：
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                        点击建议胶囊即可采纳或取消（不会自动覆盖已有标签）：
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleAdoptTopFiveSuggestions}
+                        disabled={autoRunning || draftTags.length >= MAX_TAGS}
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-45"
+                        style={{
+                          borderColor: 'var(--accent)',
+                          color: 'var(--accent)',
+                        }}
+                      >
+                        <Plus className="h-3 w-3" aria-hidden="true" />
+                        <span>一键采纳前 5 个</span>
+                      </button>
+                    </div>
                     <div className="flex flex-wrap gap-1.5" role="group" aria-label="Bangumi 建议标签">
                       {suggestions.map((tag) => {
                         const adopted = draftTags.includes(tag);
@@ -786,7 +1044,7 @@ function BatchTagWizardSession({
           <button
             type="button"
             onClick={handleUndo}
-            disabled={history.length === 0}
+            disabled={autoRunning || history.length === 0}
             className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40"
             style={{
               borderColor: 'var(--border-subtle)',
@@ -811,7 +1069,8 @@ function BatchTagWizardSession({
               <button
                 type="button"
                 onClick={handleSkip}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-colors hover:opacity-85"
+                disabled={autoRunning}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-colors hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-45"
                 style={{
                   borderColor: 'var(--border-subtle)',
                   color: 'var(--text-secondary)',
@@ -823,7 +1082,8 @@ function BatchTagWizardSession({
               <button
                 type="button"
                 onClick={handleSaveAndNext}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-5 text-xs font-semibold text-white transition-opacity hover:opacity-90"
+                disabled={autoRunning}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
                 style={{ backgroundColor: 'var(--accent)' }}
               >
                 <Tag className="h-3.5 w-3.5" aria-hidden="true" />

@@ -346,6 +346,173 @@ describe('BatchTagWizardModal', () => {
     unmount();
     expect(document.body.style.overflow).toBe('');
   });
+
+  it('auto-tags remaining items on manual click (with searchBangumi fallback) and adopts top 5 suggestions', async () => {
+    const fixture = createTagFixture(false);
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.includes('api.bgm.tv/v0/subjects/400602')) {
+        return Promise.resolve(
+          makeJsonResponse({
+            tags: [
+              { name: '奇幻', count: 500 },
+              { name: '治愈', count: 450 },
+              { name: '冒险', count: 400 },
+              { name: '公路片', count: 300 },
+              { name: '日常', count: 250 },
+              { name: '成长', count: 200 },
+            ],
+          }),
+        );
+      }
+      if (url.includes('api.bgm.tv/v0/search/subjects')) {
+        return Promise.resolve(
+          makeJsonResponse({
+            data: [{ id: 328609, name: '孤独摇滚！' }],
+          }),
+        );
+      }
+      if (url.includes('api.bgm.tv/v0/subjects/328609')) {
+        return Promise.resolve(
+          makeJsonResponse({
+            tags: [
+              { name: '乐队', count: 500 },
+              { name: '音乐', count: 420 },
+              { name: '社恐', count: 300 },
+            ],
+          }),
+        );
+      }
+      return Promise.resolve(makeJsonResponse(fixture));
+    });
+
+    function FullInspector() {
+      const { data } = useAppStore();
+      return (
+        <pre data-testid="catalog-full">
+          {JSON.stringify(
+            Object.fromEntries(
+              Object.entries(data.catalog.anime).map(([id, entity]) => [
+                id,
+                { tags: entity.tags ?? null, bangumiId: entity.bangumiId ?? null },
+              ]),
+            ),
+          )}
+        </pre>
+      );
+    }
+
+    render(
+      <AppProvider>
+        <FullInspector />
+        <BatchTagWizardModal open onClose={vi.fn()} />
+      </AppProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('batch-tag-progress')).toHaveTextContent('1/2');
+    });
+
+    // 打开时零自动联网请求
+    expect(
+      fetchSpy.mock.calls.some(([u]) => String(u).includes('api.bgm.tv')),
+    ).toBe(false);
+
+    // 手动拉取建议并测试「一键采纳前 5 个」
+    fireEvent.click(screen.getByRole('button', { name: '从 Bangumi 拉取标签建议' }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: '一键采纳前 5 个' })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: '一键采纳前 5 个' }));
+    const adoptedInGroup = within(screen.getByRole('group', { name: 'Bangumi 建议标签' }))
+      .getAllByRole('button', { pressed: true });
+    expect(adoptedInGroup.map((el) => el.textContent)).toEqual([
+      '奇幻',
+      '治愈',
+      '冒险',
+      '公路片',
+      '日常',
+    ]);
+
+    // 点击「一键自动打标」完成剩余两部（第二部无 bangumiId 触发 searchBangumi fallback）
+    fireEvent.click(screen.getByRole('button', { name: '一键自动打标' }));
+
+    await waitFor(
+      () => {
+        expect(screen.getByText('本轮批量打标已完成')).toBeInTheDocument();
+      },
+      { timeout: 3000 },
+    );
+
+    expect(screen.getByTestId('batch-tag-auto-progress')).toHaveTextContent(
+      '自动打标完成：已处理 2/2（成功 2，未命中 0）',
+    );
+
+    const parsed = JSON.parse(screen.getByTestId('catalog-full').textContent ?? '{}');
+    expect(parsed['a-1']).toEqual({
+      tags: ['奇幻', '治愈', '冒险', '公路片', '日常'],
+      bangumiId: 400602,
+    });
+    expect(parsed['a-2']).toEqual({
+      tags: ['乐队', '音乐', '社恐'],
+      bangumiId: 328609,
+    });
+    expect(
+      fetchSpy.mock.calls.some(([u]) => String(u).includes('api.bgm.tv/v0/search/subjects')),
+    ).toBe(true);
+  });
+
+  it('aborts auto-tagging cleanly when clicking stop button mid-run', async () => {
+    const fixture = createTagFixture(false);
+    let resolveFirst: ((res: Response) => void) | undefined;
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.includes('api.bgm.tv/v0/subjects/400602')) {
+        return new Promise<Response>((resolve, reject) => {
+          resolveFirst = resolve;
+          init?.signal?.addEventListener(
+            'abort',
+            () => {
+              reject(new DOMException('The operation was aborted.', 'AbortError'));
+            },
+            { once: true },
+          );
+        });
+      }
+      return Promise.resolve(makeJsonResponse(fixture));
+    });
+
+    render(
+      <AppProvider>
+        <TagInspector />
+        <BatchTagWizardModal open onClose={vi.fn()} />
+      </AppProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('batch-tag-progress')).toHaveTextContent('1/2');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: '一键自动打标' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: '停止自动打标' })).toBeInTheDocument();
+      expect(fetchSpy.mock.calls.some(([u]) => String(u).includes('400602'))).toBe(true);
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: '停止自动打标' }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('batch-tag-auto-progress')).toHaveTextContent(
+        '已停止自动打标：已处理 0/2（成功 0，未命中 0）',
+      );
+      expect(screen.getByRole('button', { name: '一键自动打标' })).toBeInTheDocument();
+    });
+
+    // 即使延迟返回响应，也不应继续写入或崩溃
+    resolveFirst?.(makeJsonResponse({ tags: [{ name: '奇幻', count: 500 }] }));
+    expect(JSON.parse(screen.getByTestId('catalog-tags').textContent ?? '{}')['a-1']).toBeNull();
+  });
 });
 
 describe('AnimeTierWallCard cold-start guide & mediaFormat filter', () => {

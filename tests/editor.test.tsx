@@ -612,4 +612,40 @@ describe('M3 editor interactions', () => {
     expect(screen.queryByRole('button', { name: '导入与发布' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'DIY 编辑模式' })).not.toBeInTheDocument();
   });
+
+  it('PublishModal toggles meta.hideEditButton and persists it in serialized JSON', async () => {
+    const fixture = createEditorFixture();
+    mockFetchFixture(fixture);
+
+    function LockModeHarness() {
+      const { data } = useAppStore();
+      return (
+        <div>
+          <pre data-testid="serialized-lock-output">{serializeAnimeBentoData(data)}</pre>
+          <PublishModal open onClose={() => undefined} />
+        </div>
+      );
+    }
+
+    render(
+      <AppProvider>
+        <LockModeHarness />
+      </AppProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('publish-modal')).toBeInTheDocument();
+    });
+
+    const toggle = screen.getByRole('checkbox', {
+      name: '展示锁定模式（对访客隐藏编辑入口）',
+    });
+    expect(toggle).not.toBeChecked();
+
+    fireEvent.click(toggle);
+    expect(toggle).toBeChecked();
+
+    const parsed = JSON.parse(screen.getByTestId('serialized-lock-output').textContent ?? '{}');
+    expect(parsed.meta.hideEditButton).toBe(true);
+  });
 });

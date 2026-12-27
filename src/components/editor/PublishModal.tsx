@@ -9,6 +9,7 @@ import {
   ExternalLink,
   FileJson,
   Loader2,
+  Lock,
   RotateCcw,
   ShieldAlert,
   Sparkles,
@@ -202,6 +203,16 @@ function PublishModalSession({ onClose }: { onClose: () => void }) {
     clearGitHubPat();
     setPatInput('');
     setPushResult({ kind: 'ok', text: '已立即清除会话内存中的 PAT。' });
+  };
+
+  const handleToggleHideEditButton = (checked: boolean) => {
+    updateData((prev) => ({
+      ...prev,
+      meta: {
+        ...prev.meta,
+        hideEditButton: checked,
+      },
+    }));
   };
 
   const handleSaveRepoMeta = () => {
@@ -436,6 +447,32 @@ function PublishModalSession({ onClose }: { onClose: () => void }) {
               <span>在 GitHub 网页端打开编辑</span>
             </a>
           )}
+        </section>
+
+        {/* 展示锁定模式开关 */}
+        <section
+          className="space-y-2 rounded-2xl border p-4"
+          style={{
+            borderColor: 'var(--border-subtle)',
+            backgroundColor: 'var(--bg-surface)',
+          }}
+        >
+          <label className="flex cursor-pointer items-center justify-between gap-3">
+            <span className="flex items-center gap-2 text-sm font-bold">
+              <Lock className="h-4 w-4" style={{ color: 'var(--accent)' }} aria-hidden="true" />
+              <span>展示锁定模式（对访客隐藏编辑入口）</span>
+            </span>
+            <input
+              type="checkbox"
+              checked={Boolean(data.meta.hideEditButton)}
+              onChange={(event) => handleToggleHideEditButton(event.target.checked)}
+              aria-label="展示锁定模式（对访客隐藏编辑入口）"
+              className="h-4 w-4 cursor-pointer accent-[var(--accent)]"
+            />
+          </label>
+          <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+            开启后访客顶栏将隐藏「DIY 编辑模式」与「导出 / 发布」按钮；站长随时可通过网址后追加 ?edit=1 或快捷键 Ctrl+Shift+E（Mac Cmd+Shift+E）重新进入编辑模式。修改后记得下载或直推 data.json 生效。
+          </p>
         </section>
 
         {/* 可选进阶通道：默认折叠 accordion */}

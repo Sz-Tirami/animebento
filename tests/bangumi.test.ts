@@ -588,7 +588,7 @@ describe('fetchSubjectRelations', () => {
     const first = await fetchSubjectRelations(400602);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('https://api.bgm.tv/v0/subjects/400602/relations');
+    expect(url).toBe('https://api.bgm.tv/v0/subjects/400602/subjects');
     expect(init?.method).toBe('GET');
     expect(Object.keys(init?.headers as Record<string, string>)).toEqual(['Accept']);
 
