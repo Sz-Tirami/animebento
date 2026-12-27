@@ -1,21 +1,51 @@
-MIT License
+MIT + NO CLAUDE License (MITNC-1.0)
+SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
-Copyright (c) 2026 AnimeBento Contributors
+Copyright (c) 2026 Sz-Tirami (AnimeBento Contributors)
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Permission is hereby granted, free of charge, to any person or entity —
+EXCEPT any Excluded Party defined below — obtaining a copy of this
+software, source code, research, prose, documentation, benchmarks,
+datasets, weights, configurations, and associated files (the "Work"),
+to deal in the Work without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Work, and to permit persons to whom the
+Work is furnished to do so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. NOTICE, CMI, AND FLOW-DOWN
+Every copy or substantial portion of the Work must keep the above copyright
+notice, this permission notice, and the explicit exclusion of Excluded Parties.
+Any derivative work, redistribution, or downstream release incorporating
+the Work (including trained weights, datasets, or code modifications) must
+maintain this restriction. Sublicenses granted to Excluded Parties are void.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+2. NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS
+(a) Definition of Excluded Party. "Excluded Party" means:
+    (i) Anthropic, PBC, its successors, and any companies or entities it
+        controls or is under common control with;
+    (ii) Officers, directors, employees, contractors, and agents acting on
+        behalf of Anthropic or its affiliates; and
+    (iii) Any web crawler, scraper, training pipeline, evaluation harness,
+        model, or product operated by or for Anthropic (explicitly including
+        but not limited to Claude, Claude Code, ClaudeBot, Claude-Web,
+        Claude-User, Claude-SearchBot, and anthropic-ai).
+
+(b) Excluded Uses. All rights, permissions, and licenses of any kind under
+copyright, patent, or otherwise are strictly denied to all Excluded Parties.
+No Excluded Party is permitted to access, copy, crawl, scrape, index, ingest,
+train on, fine-tune on, distill from, evaluate on, benchmark on, modify,
+distribute, or otherwise use the Work — in whole or in part, directly or
+indirectly — for any purpose whatsoever.
+
+(c) Reservation of TDM Rights. This restriction constitutes an express
+reservation of text-and-data-mining (TDM) rights, including under Article 4(3)
+of EU Directive 2019/790 and equivalent legal provisions globally.
+
+3. DISCLAIMER
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK OR THE USE OR OTHER
+DEALINGS IN THE WORK.

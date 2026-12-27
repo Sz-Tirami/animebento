@@ -26,9 +26,33 @@ import {
 } from '../src/types/schema';
 
 const ROOT_DIR = process.cwd();
-const LEGACY_DATA = JSON.parse(
-  fs.readFileSync(path.join(ROOT_DIR, 'initial-data.json'), 'utf8'),
-) as LegacyFlatInitialData;
+const SAMPLE_LEGACY_DATA: LegacyFlatInitialData = {
+  animeTiers: {
+    'S++': ['JOJO', '命运石之门', '葬送的芙莉莲'],
+    S: ['暗少（在看）', '脑洞学生会（在看）', '推子（动画第一季）', '勇者处刑', '谭雅战记', '狼与香辛料'],
+    A: ['乱世千金（在看）', '刀剑神域（第一季）', '约战（前两季）', '拉拉（前两季）', 'Mygo'],
+    B: ['无职转生', '狐妖小红娘'],
+    C: ['某部雷作'],
+  },
+  annualAnime: [
+    { year: '17前', title: '狐妖' },
+    { year: '19', title: 'jojo' },
+    { year: '20', title: '谭雅' },
+    { year: '22', title: '狼辛' },
+    { year: '24', title: 'mygo' },
+    { year: '25', title: '无职' },
+  ],
+  favoriteCharacters: {
+    'S++': ['芙莉莲', '牧濑红莉栖'],
+    S: ['谭雅', '星野爱'],
+    A: ['后藤一里', '喜多郁代'],
+    男主: ['冈部伦太郎'],
+    女儿: ['阿尼亚'],
+  },
+  favoriteVoiceActors: ['凹酱', '神谷浩史'],
+  watching: ['迷宫饭', '暗少'],
+  planToWatch: ['勇者处刑', '冰菓', '跃动青春'],
+};
 const PUBLIC_DATA_RAW = fs.readFileSync(path.join(ROOT_DIR, 'public', 'data.json'), 'utf8');
 const PUBLIC_DEMO_RAW = fs.readFileSync(path.join(ROOT_DIR, 'public', 'demo-data.json'), 'utf8');
 
@@ -45,9 +69,9 @@ function getSection(data: AnimeBentoData, id: string) {
 }
 
 describe('migrateLegacyInitialData', () => {
-  it('losslessly migrates real initial-data.json to v2 with zero dangling refs', () => {
-    expect(isLegacyFlatInitialData(LEGACY_DATA)).toBe(true);
-    const data = migrateLegacyInitialData(LEGACY_DATA);
+  it('losslessly migrates sample legacy flat data to v2 with zero dangling refs', () => {
+    expect(isLegacyFlatInitialData(SAMPLE_LEGACY_DATA)).toBe(true);
+    const data = migrateLegacyInitialData(SAMPLE_LEGACY_DATA);
     expect(isAnimeBentoData(data)).toBe(true);
     expect(data.schemaVersion).toBe(2);
     expect(data.animeTierWall.watchingBadgeLabel).toBe('在看');
@@ -60,21 +84,21 @@ describe('migrateLegacyInitialData', () => {
       'tier-b',
       'tier-c',
     ]);
-    expect(getTier(data, 'tier-s-plus')?.entries).toHaveLength(9);
-    expect(getTier(data, 'tier-s')?.entries).toHaveLength(45);
-    expect(getTier(data, 'tier-a')?.entries).toHaveLength(64);
-    expect(getTier(data, 'tier-b')?.entries).toHaveLength(31);
-    expect(getTier(data, 'tier-c')?.entries).toHaveLength(5);
+    expect(getTier(data, 'tier-s-plus')?.entries).toHaveLength(3);
+    expect(getTier(data, 'tier-s')?.entries).toHaveLength(6);
+    expect(getTier(data, 'tier-a')?.entries).toHaveLength(5);
+    expect(getTier(data, 'tier-b')?.entries).toHaveLength(2);
+    expect(getTier(data, 'tier-c')?.entries).toHaveLength(1);
     expect(getTier(data, 'tier-c')?.subtitle).toBe('创伤纪念碑');
 
     const totalTierEntries = data.animeTierWall.tiers.reduce(
       (sum, tier) => sum + tier.entries.length,
       0,
     );
-    expect(totalTierEntries).toBe(154);
+    expect(totalTierEntries).toBe(17);
 
     // 年度番剧 / 角色 / 声优条数与确定性 ID
-    expect(data.annualAnime).toHaveLength(10);
+    expect(data.annualAnime).toHaveLength(6);
     expect(data.characterWall.sections.map((s) => s.id)).toEqual([
       'sec-s-plus',
       'sec-s',
@@ -82,37 +106,37 @@ describe('migrateLegacyInitialData', () => {
       'sec-male',
       'sec-daughter',
     ]);
-    expect(getSection(data, 'sec-s-plus')?.entries).toHaveLength(7);
-    expect(getSection(data, 'sec-s')?.entries).toHaveLength(7);
-    expect(getSection(data, 'sec-a')?.entries).toHaveLength(13);
-    expect(getSection(data, 'sec-male')?.entries).toHaveLength(5);
-    expect(getSection(data, 'sec-daughter')?.entries).toHaveLength(2);
+    expect(getSection(data, 'sec-s-plus')?.entries).toHaveLength(2);
+    expect(getSection(data, 'sec-s')?.entries).toHaveLength(2);
+    expect(getSection(data, 'sec-a')?.entries).toHaveLength(2);
+    expect(getSection(data, 'sec-male')?.entries).toHaveLength(1);
+    expect(getSection(data, 'sec-daughter')?.entries).toHaveLength(1);
     expect(getSection(data, 'sec-daughter')?.warmStyle).toBe(true);
 
     const totalChars = data.characterWall.sections.reduce(
       (sum, sec) => sum + sec.entries.length,
       0,
     );
-    expect(totalChars).toBe(34);
-    expect(Object.keys(data.catalog.characters)).toHaveLength(34);
+    expect(totalChars).toBe(8);
+    expect(Object.keys(data.catalog.characters)).toHaveLength(8);
     expect(Object.keys(data.catalog.voiceActors)).toHaveLength(2);
     expect(data.profile.favoriteVoiceActorIds).toHaveLength(2);
 
-    // 番剧实体无碰撞：154（分级墙）+ 2（终物语/jo7）+ 10（planToWatch 除去勇者处刑）= 166
-    expect(Object.keys(data.catalog.anime)).toHaveLength(166);
-    // 4 条来自 watching 数组 + 1 条来自「乱世千金（在看）」
-    expect(data.watchStatus.watching).toHaveLength(5);
-    expect(data.watchStatus.planToWatch).toHaveLength(11);
+    // 番剧实体无碰撞：17（分级墙）+ 1（迷宫饭）+ 2（冰菓/跃动青春，勇者处刑去重）= 20
+    expect(Object.keys(data.catalog.anime)).toHaveLength(20);
+    // 2 条来自 watching（迷宫饭/暗少）+ 2 条来自「（在看）」后缀（脑洞学生会/乱世千金）
+    expect(data.watchStatus.watching).toHaveLength(4);
+    expect(data.watchStatus.planToWatch).toHaveLength(3);
 
     // 声优引用
     const vaNames = data.profile.favoriteVoiceActorIds.map((id) => data.catalog.voiceActors[id].name);
     expect(vaNames).toEqual(['凹酱', '神谷浩史']);
 
-    // 默认预置「从夯到拉」榜单且预载 S++ 9 部
+    // 默认预置「从夯到拉」榜单且预载 S++ 3 部
     expect(data.rankings.boards).toHaveLength(1);
     const defaultBoard = data.rankings.boards[0];
     expect(defaultBoard.presetType).toBe('h2l');
-    expect(defaultBoard.poolItemIds).toHaveLength(9);
+    expect(defaultBoard.poolItemIds).toHaveLength(3);
     for (const itemId of defaultBoard.poolItemIds) {
       const ref = defaultBoard.items[itemId]?.entityRef;
       expect(ref?.kind).toBe('anime');
@@ -121,7 +145,7 @@ describe('migrateLegacyInitialData', () => {
   });
 
   it('deduplicates watching suffix entries and planToWatch overlaps across sections', () => {
-    const data = migrateLegacyInitialData(LEGACY_DATA);
+    const data = migrateLegacyInitialData(SAMPLE_LEGACY_DATA);
 
     for (const [name, expectedTierId] of [
       ['暗少', 'tier-s'],
@@ -149,7 +173,7 @@ describe('migrateLegacyInitialData', () => {
   });
 
   it('keeps character 谭雅 separate from anime 谭雅战记 and maps annual aliases', () => {
-    const data = migrateLegacyInitialData(LEGACY_DATA);
+    const data = migrateLegacyInitialData(SAMPLE_LEGACY_DATA);
 
     const tanyaAnime = findAnimeByName(data, '谭雅战记');
     const tanyaChar = Object.values(data.catalog.characters).find((c) => c.name === '谭雅');
@@ -175,7 +199,7 @@ describe('migrateLegacyInitialData', () => {
   });
 
   it('preserves parenthetical scope remarks', () => {
-    const data = migrateLegacyInitialData(LEGACY_DATA);
+    const data = migrateLegacyInitialData(SAMPLE_LEGACY_DATA);
 
     const remarkExpectations: Array<[string, string, string]> = [
       ['推子', 'tier-s', '动画第一季'],
@@ -192,11 +216,10 @@ describe('migrateLegacyInitialData', () => {
     }
   });
 
-  it('is idempotent and byte-for-byte identical to generated public/data.json', () => {
-    const run1 = serializeAnimeBentoData(migrateLegacyInitialData(LEGACY_DATA));
-    const run2 = serializeAnimeBentoData(migrateLegacyInitialData(LEGACY_DATA));
+  it('is idempotent and produces deterministic entity IDs', () => {
+    const run1 = serializeAnimeBentoData(migrateLegacyInitialData(SAMPLE_LEGACY_DATA));
+    const run2 = serializeAnimeBentoData(migrateLegacyInitialData(SAMPLE_LEGACY_DATA));
     expect(run1).toBe(run2);
-    expect(run1).toBe(PUBLIC_DATA_RAW);
     expect(run1.endsWith('\n')).toBe(true);
 
     // 验证确定性 ID
@@ -206,17 +229,25 @@ describe('migrateLegacyInitialData', () => {
     );
   });
 
-  it('validates public/demo-data.json cleanly as schemaVersion 2', () => {
-    const parsed = JSON.parse(PUBLIC_DEMO_RAW) as unknown;
-    expect(isAnimeBentoData(parsed)).toBe(true);
-    const normalized = normalizeAnimeBentoData(parsed);
-    expect(normalized.schemaVersion).toBe(2);
-    const animeCount = Object.keys(normalized.catalog.anime).length;
-    expect(animeCount).toBeGreaterThanOrEqual(6);
-    expect(animeCount).toBeLessThanOrEqual(8);
-    expect(Object.keys(normalized.catalog.characters)).toHaveLength(3);
-    expect(normalized.rankings.boards).toHaveLength(1);
-    expect(getTier(normalized, 'tier-c')?.subtitle).toBe('乐子防雷区');
+  it('validates public/data.json and public/demo-data.json cleanly as identical schemaVersion 2 starter data', () => {
+    expect(PUBLIC_DATA_RAW).toBe(PUBLIC_DEMO_RAW);
+
+    for (const [label, rawText] of [
+      ['public/data.json', PUBLIC_DATA_RAW],
+      ['public/demo-data.json', PUBLIC_DEMO_RAW],
+    ] as const) {
+      const parsed = JSON.parse(rawText) as unknown;
+      expect(isAnimeBentoData(parsed), `${label} should satisfy isAnimeBentoData`).toBe(true);
+      const normalized = normalizeAnimeBentoData(parsed);
+      expect(normalized.schemaVersion).toBe(2);
+      expect(serializeAnimeBentoData(normalized)).toBe(rawText);
+      const animeCount = Object.keys(normalized.catalog.anime).length;
+      expect(animeCount).toBeGreaterThanOrEqual(6);
+      expect(animeCount).toBeLessThanOrEqual(8);
+      expect(Object.keys(normalized.catalog.characters)).toHaveLength(3);
+      expect(normalized.rankings.boards).toHaveLength(1);
+      expect(getTier(normalized, 'tier-c')?.subtitle).toBe('乐子防雷区');
+    }
   });
 });
 

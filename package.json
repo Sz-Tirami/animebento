@@ -2,6 +2,13 @@
   "name": "animebento",
   "private": true,
   "version": "1.2.0",
+  "description": "Pure-static, JSON-driven ACGN/anime personal Bento homepage & tier ranker",
+  "license": "LicenseRef-MITNC-1.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Sz-Tirami/animebento.git"
+  },
+  "homepage": "https://github.com/Sz-Tirami/animebento#readme",
   "type": "module",
   "scripts": {
     "dev": "vite",

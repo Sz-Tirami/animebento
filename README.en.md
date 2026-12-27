@@ -2,7 +2,8 @@
 
 [简体中文](./README.md) | **English**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-blue.svg)](./LICENSE)
+[![Version: v1.2.0](https://img.shields.io/badge/Version-v1.2.0-6366f1.svg)](https://github.com/Sz-Tirami/animebento/releases/tag/v1.2.0)
 [![Deploy with Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?logo=vercel&logoColor=white)](https://vercel.com/new)
 [![Deploy to Cloudflare Pages](https://img.shields.io/badge/Deploy-Cloudflare%20Pages-F38020?logo=cloudflarepages&logoColor=white)](https://dash.cloudflare.com/?to=/:account/pages)
 
@@ -35,7 +36,7 @@ AnimeBento is a purely static, data-driven anime profile ("ita-board") and ranki
   - **3D Holographic Badge Hover**: Subtle holographic shimmer on character cards and circular badges (`characterWall.enableHoloEffect`, automatically degraded for `prefers-reduced-motion` and touch mobile devices);
   - **Avatar Click Quote Bubbles**: Configure up to 30 lines in `profile.avatarQuotes` to pop up random character quote bubbles on avatar click with automatic dismissal;
   - **Lightweight Static BGM Player**: Configure safe relative paths (e.g. `./audio/bgm.mp3`) or `https://` audio URLs in `bgm`. Completely hidden with zero audio requests when disabled or empty.
-- **MIT Open-Source License**: Full [`LICENSE`](./LICENSE) included at the repository root.
+- **MITNC-1.0 License**: Full [`LICENSE`](./LICENSE) included at the repository root (MIT + NO CLAUDE License, a source-available MIT-derived license excluding Anthropic/Claude).
 
 > All v1.1 capabilities — dynamic tier/section framework manager (`FrameworkManagerModal`), head-safe portrait cropping, plan-to-watch mini posters, weekly airing schedule, derived "Watching" badges, genre tag filters with bulk ranker import, cross-media Bangumi search/relation discovery, and the 3-channel batch cover wizard — remain fully supported and backward-compatible.
 
@@ -156,7 +157,7 @@ npm run preview
 
 ## License & Acknowledgements
 
-- **License**: Released under the [MIT License](./LICENSE).
+- **License**: Released under [MITNC-1.0 (MIT + NO CLAUDE License)](./LICENSE) — a source-available MIT-derived license that excludes Anthropic/Claude.
 - **Acknowledgements**:
   - Anime, manga, game, character, and voice actor search, tag suggestions, and CORS-friendly image resizing rely on the [Bangumi](https://bgm.tv/) open API (`api.bgm.tv` / `lain.bgm.tv`).
   - Pluggable guestbook integrations powered by [Waline](https://waline.js.org/), [Twikoo](https://twikoo.js.org/), and [Giscus](https://giscus.app/).

@@ -2,7 +2,8 @@
 
 **简体中文** | [English](./README.en.md)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-blue.svg)](./LICENSE)
+[![Version: v1.2.0](https://img.shields.io/badge/Version-v1.2.0-6366f1.svg)](https://github.com/Sz-Tirami/animebento/releases/tag/v1.2.0)
 [![Deploy with Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?logo=vercel&logoColor=white)](https://vercel.com/new)
 [![Deploy to Cloudflare Pages](https://img.shields.io/badge/Deploy-Cloudflare%20Pages-F38020?logo=cloudflarepages&logoColor=white)](https://dash.cloudflare.com/?to=/:account/pages)
 
@@ -35,7 +36,7 @@ AnimeBento 是一个纯静态、数据驱动的二次元个人痛板与番剧/�
   - **3D 悬停全息镭射光效**：本命角色吧唧与小卡默认开启细腻全息光泽（`characterWall.enableHoloEffect`，`prefers-reduced-motion` 与触屏移动端自动降级）；
   - **点击头像随机台词气泡**：配置 `profile.avatarQuotes`（最多 30 条）后，点击主页头像随机弹出角色名台词气泡并自动淡出；
   - **轻量静态 BGM 播放器**：通过 `bgm` 配置安全相对路径（如 `./audio/bgm.mp3`）或 `https://` 音频直链；默认关闭或歌单为空时播放器彻底隐藏不占位、不发起任何音频请求。
-- **MIT 正式开源协议**：仓库根目录已附带完整 [`LICENSE`](./LICENSE)（MIT License）。
+- **MITNC-1.0 协议**：仓库根目录已附带完整 [`LICENSE`](./LICENSE)（MIT + NO CLAUDE License，基于 MIT 衍生并排除 Anthropic/Claude 相关主体与用途的 source-available 协议）。
 
 > 此前 v1.1 引入的动态档位/分区框架管理器（`FrameworkManagerModal`）、角色立绘保头裁切、待看迷你海报、周番时间表、纯派生「在看」联动角标、题材筛选与排行器一键筛入、Bangumi 跨媒介搜索/续作发现与三通道批量补图向导均已完整保留并向后兼容。
 
@@ -162,9 +163,9 @@ npm run preview
 
 ---
 
-## 开源许可与致谢
+## 许可协议与致谢
 
-- **开源许可**：本项目基于 [MIT License](./LICENSE) 开源。
+- **许可协议**：本项目采用 [MITNC-1.0 (MIT + NO CLAUDE License)](./LICENSE)（基于 MIT 衍生的 source-available 协议，排除 Anthropic / Claude 相关主体及用途）。
 - **数据与生态致谢**：
   - 番剧、漫画、游戏、角色与声优搜索、标签建议及图片缩放代理能力感谢 [Bangumi 番组计划](https://bgm.tv/) 开放 API（`api.bgm.tv` / `lain.bgm.tv`）。
   - 访客留言板支持生态感谢 [Waline](https://waline.js.org/)、[Twikoo](https://twikoo.js.org/) 与 [Giscus](https://giscus.app/)。

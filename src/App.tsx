@@ -362,7 +362,16 @@ function AnimeBentoShell({ h2lRankingSlot }: AppProps) {
         className="px-4 pb-6 text-center text-[11px]"
         style={{ color: 'var(--text-secondary)' }}
       >
-        Powered by AnimeBento · 纯静态二次元个人痛板
+        Powered by{' '}
+        <a
+          href="https://github.com/Sz-Tirami/animebento"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline decoration-dotted underline-offset-2 hover:opacity-80"
+        >
+          AnimeBento
+        </a>{' '}
+        v{__APP_VERSION__} · 纯静态二次元个人痛板
       </footer>
 
       {themeDrawerOpen && (
