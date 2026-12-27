@@ -6,7 +6,8 @@
     "githubRepo": "Sz-Tirami/animebento",
     "githubBranch": "my-site",
     "dataFilePath": "public/data.json",
-    "hideEditButton": true
+    "hideEditButton": true,
+    "imageProxyPrefix": "/api/bgm-img"
   },
   "profile": {
     "nickname": "霜缀",
@@ -75,7 +76,7 @@
         "kind": "anime",
         "name": "JOJO",
         "originalName": "ジョジョの奇妙な冒険 黄金の風",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/42/29/235128_RYOcp.jpg",
+        "coverUrl": "covers/ed746a54afce.jpg",
         "coverFit": "cover-center",
         "bangumiId": 235128,
         "year": 2018,
@@ -91,7 +92,7 @@
         "kind": "anime",
         "name": "赛马娘 II",
         "originalName": "ウマ娘 プリティーダービー Season 2",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/1c/6b/315574_7778r.jpg",
+        "coverUrl": "covers/b358bb3ec763.jpg",
         "bangumiId": 315574,
         "year": 2021,
         "tags": [
@@ -109,7 +110,7 @@
         "aliases": [
           "谭雅"
         ],
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/e4/0d/234771_b2WaR.jpg",
+        "coverUrl": "covers/22bede87c8a3.jpg",
         "bangumiId": 234771,
         "year": 2019,
         "tags": [
@@ -123,7 +124,7 @@
         "id": "anime-mygo-27e2",
         "kind": "anime",
         "name": "Mygo",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/e7/a7/428735_1v11n.jpg",
+        "coverUrl": "covers/6903ae70fdaa.jpg",
         "bangumiId": 428735,
         "year": 2023,
         "tags": [
@@ -142,7 +143,7 @@
         "aliases": [
           "无职"
         ],
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/8b/00/277554_z999u.jpg",
+        "coverUrl": "covers/b4b7b2a69e1c.jpg",
         "bangumiId": 277554,
         "year": 2021,
         "tags": [
@@ -158,7 +159,7 @@
         "kind": "anime",
         "name": "碧蓝之海",
         "originalName": "ぐらんぶる",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/1f/13/235130_suy3s.jpg",
+        "coverUrl": "covers/f06e113eb486.jpg",
         "bangumiId": 235130,
         "year": 2018,
         "tags": [
@@ -177,7 +178,7 @@
         "aliases": [
           "狼与香辛料"
         ],
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/6a/9a/282_yTm70.jpg",
+        "coverUrl": "covers/703ce7819759.jpg",
         "coverFit": "cover-center",
         "bangumiId": 282,
         "year": 2008,
@@ -194,7 +195,7 @@
         "kind": "anime",
         "name": "君名",
         "originalName": "君の名は。",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/20/15/160209_2UzU8.jpg",
+        "coverUrl": "covers/fa489eff0f46.jpg",
         "bangumiId": 160209,
         "year": 2016,
         "tags": [
@@ -210,7 +211,7 @@
         "kind": "anime",
         "name": "物语系列",
         "originalName": "〈物語〉シリーズ セカンドシーズン",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/a1/67/68812_4vgt1.jpg",
+        "coverUrl": "covers/5c4d0debc950.jpg",
         "bangumiId": 68812,
         "year": 2013,
         "tags": [
@@ -226,7 +227,7 @@
         "kind": "anime",
         "name": "玉子市场",
         "originalName": "たまこまーけっと",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/f8/7f/55113_TR5Is.jpg",
+        "coverUrl": "covers/73b72f8c3a09.jpg",
         "bangumiId": 55113,
         "year": 2013,
         "tags": [
@@ -242,7 +243,7 @@
         "kind": "anime",
         "name": "轻音少女",
         "originalName": "けいおん！",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/48/9d/1424_q8FMQ.jpg",
+        "coverUrl": "covers/048cbb9a7edd.jpg",
         "bangumiId": 1424,
         "year": 2009,
         "tags": [
@@ -258,7 +259,7 @@
         "kind": "anime",
         "name": "小圆",
         "originalName": "魔法少女まどか☆マギカ",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/cb/57/9717_sAVag.jpg",
+        "coverUrl": "covers/a098ae22fc04.jpg",
         "bangumiId": 9717,
         "year": 2011,
         "tags": [
@@ -274,7 +275,7 @@
         "kind": "anime",
         "name": "石头门",
         "originalName": "STEINS;GATE",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/a9/79/10380_YwP4R.jpg",
+        "coverUrl": "covers/f0c3be9e942e.jpg",
         "bangumiId": 10380,
         "year": 2011,
         "tags": [
@@ -290,7 +291,7 @@
         "kind": "anime",
         "name": "史莱姆",
         "originalName": "転生したらスライムだった件",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/7b/d6/239816_BbNdb.jpg",
+        "coverUrl": "covers/fe35385ee16a.jpg",
         "coverFit": "cover-center",
         "bangumiId": 239816,
         "year": 2018,
@@ -307,7 +308,7 @@
         "kind": "anime",
         "name": "冰菓",
         "originalName": "氷菓",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/cd/38/27364_1ZFmr.jpg",
+        "coverUrl": "covers/e9a1ba64f8f0.jpg",
         "bangumiId": 27364,
         "year": 2012,
         "tags": [
@@ -323,7 +324,7 @@
         "kind": "anime",
         "name": "冰海战记",
         "originalName": "ヴィンランド・サガ",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/31/8f/240386_6Q62q.jpg",
+        "coverUrl": "covers/52d15a8aad73.jpg",
         "bangumiId": 240386,
         "year": 2019,
         "tags": [
@@ -339,7 +340,7 @@
         "kind": "anime",
         "name": "素晴",
         "originalName": "この素晴らしい世界に祝福を！",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/56/de/135275_G3liq.jpg",
+        "coverUrl": "covers/f9e63f396370.jpg",
         "bangumiId": 135275,
         "year": 2016,
         "tags": [
@@ -355,7 +356,7 @@
         "kind": "anime",
         "name": "86",
         "originalName": "86―エイティシックス―",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/a4/b3/302189_1034v.jpg",
+        "coverUrl": "covers/3800effd1cce.jpg",
         "bangumiId": 302189,
         "year": 2021,
         "tags": [
@@ -371,7 +372,7 @@
         "kind": "anime",
         "name": "DN",
         "originalName": "DEATH NOTE",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/4a/be/1773_rldoC.jpg",
+        "coverUrl": "covers/706b0f9ed74c.jpg",
         "bangumiId": 1773,
         "year": 2006,
         "tags": [
@@ -387,7 +388,7 @@
         "kind": "anime",
         "name": "CL",
         "originalName": "CLANNAD -クラナド-",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/28/38/51_6PN42.jpg",
+        "coverUrl": "covers/4f929d692bb8.jpg",
         "bangumiId": 51,
         "year": 2007,
         "tags": [
@@ -403,7 +404,7 @@
         "kind": "anime",
         "name": "游戏人生",
         "originalName": "ノーゲーム・ノーライフ",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/54/bd/79227_052R3.jpg",
+        "coverUrl": "covers/33968b0bce9a.jpg",
         "bangumiId": 79227,
         "year": 2014,
         "tags": [
@@ -419,7 +420,7 @@
         "kind": "anime",
         "name": "鲁路修",
         "originalName": "コードギアス 反逆のルルーシュR2",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/c9/f0/8_wK0z3.jpg",
+        "coverUrl": "covers/ee9106fdee73.jpg",
         "bangumiId": 8,
         "year": 2008,
         "tags": [
@@ -435,7 +436,7 @@
         "kind": "anime",
         "name": "败犬女主",
         "originalName": "負けヒロインが多すぎる！",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/e4/dc/464376_NsZRw.jpg",
+        "coverUrl": "covers/617900558ef1.jpg",
         "bangumiId": 464376,
         "year": 2024,
         "tags": [
@@ -451,7 +452,7 @@
         "kind": "anime",
         "name": "芙丽莲",
         "originalName": "葬送のフリーレン",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/13/c5/400602_ZI8Y9.jpg",
+        "coverUrl": "covers/da5b85eeb575.jpg",
         "bangumiId": 400602,
         "year": 2023,
         "tags": [
@@ -467,7 +468,7 @@
         "kind": "anime",
         "name": "孤独摇滚",
         "originalName": "ぼっち・ざ・ろっく！",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/e2/e7/328609_2EHLJ.jpg",
+        "coverUrl": "covers/7e19bd1c353d.jpg",
         "bangumiId": 328609,
         "year": 2022,
         "tags": [
@@ -483,7 +484,7 @@
         "kind": "anime",
         "name": "超炮",
         "originalName": "とある科学の超電磁砲",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/36/e7/2585_pn2eP.jpg",
+        "coverUrl": "covers/4ac673ccfd65.jpg",
         "bangumiId": 2585,
         "year": 2009,
         "tags": [
@@ -499,7 +500,7 @@
         "kind": "anime",
         "name": "重启咲良田",
         "originalName": "サクラダリセット",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/b1/c7/193378_KgztF.jpg",
+        "coverUrl": "covers/89242fbb733b.jpg",
         "bangumiId": 193378,
         "year": 2017,
         "tags": [
@@ -515,7 +516,7 @@
         "kind": "anime",
         "name": "不吉波普不笑",
         "originalName": "ブギーポップは笑わない",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/41/2a/240039_DSzs2.jpg",
+        "coverUrl": "covers/6ca601f624c7.jpg",
         "bangumiId": 240039,
         "year": 2019,
         "tags": [
@@ -534,7 +535,7 @@
         "aliases": [
           "狐妖"
         ],
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/b8/36/281272_57XDA.jpg",
+        "coverUrl": "covers/cea0d45ed9ca.jpg",
         "bangumiId": 281272,
         "year": 2016,
         "tags": [
@@ -550,7 +551,7 @@
         "kind": "anime",
         "name": "辉夜大小姐",
         "originalName": "かぐや様は告らせたい～天才たちの恋愛頭脳戦～",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/2a/f7/248175_2w4zT.jpg",
+        "coverUrl": "covers/601dd5511f82.jpg",
         "bangumiId": 248175,
         "year": 2019,
         "tags": [
@@ -566,7 +567,7 @@
         "kind": "anime",
         "name": "薇薇-萤石眼之歌",
         "originalName": "Vivy -Fluorite Eye's Song-",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/a0/50/325286_9WQNW.jpg",
+        "coverUrl": "covers/7183b3cb8fa6.jpg",
         "bangumiId": 325286,
         "year": 2021,
         "tags": [
@@ -582,7 +583,7 @@
         "kind": "anime",
         "name": "Hell Sing",
         "originalName": "HELLSING OVA",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/2f/55/493_zK3f5.jpg",
+        "coverUrl": "covers/f2de49db461c.jpg",
         "bangumiId": 493,
         "year": 2006,
         "tags": [
@@ -598,7 +599,7 @@
         "kind": "anime",
         "name": "月刊少女野崎君",
         "originalName": "月刊少女野崎くん",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/a0/20/100449_d101j.jpg",
+        "coverUrl": "covers/e07fcc860275.jpg",
         "bangumiId": 100449,
         "year": 2014,
         "tags": [
@@ -614,7 +615,7 @@
         "kind": "anime",
         "name": "男高",
         "originalName": "男子高校生の日常",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/c5/73/24790_4wdXB.jpg",
+        "coverUrl": "covers/4da2192b3efb.jpg",
         "bangumiId": 24790,
         "year": 2012,
         "tags": [
@@ -630,7 +631,7 @@
         "kind": "anime",
         "name": "女高",
         "originalName": "女子高生の無駄づかい",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/f3/d0/265708_QDkDe.jpg",
+        "coverUrl": "covers/ceec4c4f61d8.jpg",
         "bangumiId": 265708,
         "year": 2019,
         "tags": [
@@ -646,7 +647,7 @@
         "kind": "anime",
         "name": "千与千寻",
         "originalName": "千と千尋の神隠し",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/9d/fc/311_GAg3x.jpg",
+        "coverUrl": "covers/b52174720fbe.jpg",
         "bangumiId": 311,
         "year": 2001,
         "tags": [
@@ -662,7 +663,7 @@
         "kind": "anime",
         "name": "推子",
         "originalName": "【推しの子】",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/98/5e/386809_1yR81.jpg",
+        "coverUrl": "covers/b9dbb9e4081c.jpg",
         "bangumiId": 386809,
         "year": 2023,
         "tags": [
@@ -678,7 +679,7 @@
         "kind": "anime",
         "name": "佐贺",
         "originalName": "ゾンビランドサガ",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/a4/ef/252655_8X396.jpg",
+        "coverUrl": "covers/8b140fcf404c.jpg",
         "bangumiId": 252655,
         "year": 2018,
         "tags": [
@@ -694,7 +695,7 @@
         "kind": "anime",
         "name": "边缘行者",
         "originalName": "Cyberpunk: Edgerunners",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/39/83/309311_dJU58.jpg",
+        "coverUrl": "covers/e4e08ca624e0.jpg",
         "bangumiId": 309311,
         "year": 2022,
         "tags": [
@@ -710,7 +711,7 @@
         "kind": "anime",
         "name": "GBC",
         "originalName": "ガールズバンドクライ",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/75/c1/431767_bX7FZ.jpg",
+        "coverUrl": "covers/f8b485785759.jpg",
         "bangumiId": 431767,
         "year": 2024,
         "tags": [
@@ -726,7 +727,7 @@
         "kind": "anime",
         "name": "迷宫饭",
         "originalName": "ダンジョン飯",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/c5/88/395378_jztpO.jpg",
+        "coverUrl": "covers/f5187646c19d.jpg",
         "bangumiId": 395378,
         "year": 2024,
         "tags": [
@@ -742,7 +743,7 @@
         "kind": "anime",
         "name": "跃动青春",
         "originalName": "スキップとローファー",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/63/4e/357961_RtPiz.jpg",
+        "coverUrl": "covers/a2a526b8c205.jpg",
         "bangumiId": 357961,
         "year": 2023,
         "tags": [
@@ -758,7 +759,7 @@
         "kind": "anime",
         "name": "金牌得主",
         "originalName": "メダリスト",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/ce/3c/430699_hsj90.jpg",
+        "coverUrl": "covers/31c18f83f6ba.jpg",
         "bangumiId": 430699,
         "year": 2025,
         "tags": [
@@ -774,7 +775,7 @@
         "kind": "anime",
         "name": "拔作岛",
         "originalName": "ぬきたし THE ANIMATION",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/ee/a3/477825_5H55M.jpg",
+        "coverUrl": "covers/e6e33ea1ad5b.jpg",
         "bangumiId": 477825,
         "year": 2025,
         "tags": [
@@ -790,7 +791,7 @@
         "kind": "anime",
         "name": "超时空辉夜姬",
         "originalName": "超かぐや姫！",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/f6/0f/604826_2XWRN.jpg",
+        "coverUrl": "covers/1945e26570fd.jpg",
         "bangumiId": 604826,
         "year": 2026,
         "tags": [
@@ -806,7 +807,7 @@
         "kind": "anime",
         "name": "夏日重现",
         "originalName": "サマータイムレンダ",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/d9/f5/326895_j1S2n.jpg",
+        "coverUrl": "covers/800258ab4893.jpg",
         "bangumiId": 326895,
         "year": 2022,
         "tags": [
@@ -822,7 +823,7 @@
         "kind": "anime",
         "name": "正相反的你与我",
         "originalName": "正反対な君と僕",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/71/50/525565_OxOv7.jpg",
+        "coverUrl": "covers/68281b985187.jpg",
         "bangumiId": 525565,
         "year": 2026,
         "tags": [
@@ -838,7 +839,7 @@
         "kind": "anime",
         "name": "炒翻天",
         "originalName": "鉄鍋のジャン！",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/27/b5/615835_kEUex.jpg",
+        "coverUrl": "covers/654755fad777.jpg",
         "bangumiId": 615835,
         "year": 2026,
         "tags": [
@@ -854,7 +855,7 @@
         "kind": "anime",
         "name": "勇者处刑",
         "originalName": "勇者刑に処す 懲罰勇者9004隊刑務記録",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/7f/9b/445905_M0j2M.jpg",
+        "coverUrl": "covers/eacb357e9d40.jpg",
         "bangumiId": 445905,
         "year": 2026,
         "tags": [
@@ -870,7 +871,7 @@
         "kind": "anime",
         "name": "尼古喵喵",
         "originalName": "ヤニねこ",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/6a/b3/622206_dpWcC.jpg",
+        "coverUrl": "covers/7f12c27a667f.jpg",
         "bangumiId": 622206,
         "year": 2026,
         "tags": [
@@ -886,7 +887,7 @@
         "kind": "anime",
         "name": "末日后酒店",
         "originalName": "アポカリプスホテル",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/6e/1a/509986_99qsc.jpg",
+        "coverUrl": "covers/29738e5f081a.jpg",
         "bangumiId": 509986,
         "year": 2025,
         "tags": [
@@ -902,7 +903,7 @@
         "kind": "anime",
         "name": "穹庐下的魔女",
         "originalName": "天幕のジャードゥーガル",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/28/41/552533_E9DF9.jpg",
+        "coverUrl": "covers/c8071f3bf520.jpg",
         "bangumiId": 552533,
         "year": 2026,
         "tags": [
@@ -918,7 +919,7 @@
         "kind": "anime",
         "name": "脑洞学生会",
         "originalName": "生徒会にも穴はある！",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/17/c7/554779_oPitO.jpg",
+        "coverUrl": "covers/e5993a0eb0bd.jpg",
         "bangumiId": 554779,
         "year": 2026,
         "tags": [
@@ -934,7 +935,7 @@
         "kind": "anime",
         "name": "暗少",
         "originalName": "とある暗部の少女共棲",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/1c/9b/537738_6rr67.jpg",
+        "coverUrl": "covers/2fc56fd6f2c6.jpg",
         "bangumiId": 537738,
         "year": 2026,
         "tags": [
@@ -950,7 +951,7 @@
         "kind": "anime",
         "name": "魔女之旅",
         "originalName": "魔女の旅々",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/99/17/292970_mxMxx.jpg",
+        "coverUrl": "covers/dd287795e4a1.jpg",
         "bangumiId": 292970,
         "year": 2020,
         "tags": [
@@ -966,7 +967,7 @@
         "kind": "anime",
         "name": "少歌",
         "originalName": "少女☆歌劇 レヴュースタァライト",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/ca/48/214265_uHAIG.jpg",
+        "coverUrl": "covers/01f52ffd66f2.jpg",
         "bangumiId": 214265,
         "year": 2018,
         "tags": [
@@ -982,7 +983,7 @@
         "kind": "anime",
         "name": "堀与宫村",
         "originalName": "ホリミヤ",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/23/a2/315069_2zYW6.jpg",
+        "coverUrl": "covers/ba34f480313d.jpg",
         "bangumiId": 315069,
         "year": 2021,
         "tags": [
@@ -998,7 +999,7 @@
         "kind": "anime",
         "name": "中二病",
         "originalName": "中二病でも恋がしたい！",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/3d/fd/29648_LOcOx.jpg",
+        "coverUrl": "covers/c81a1ba80264.jpg",
         "bangumiId": 29648,
         "year": 2012,
         "tags": [
@@ -1014,7 +1015,7 @@
         "kind": "anime",
         "name": "笨测",
         "originalName": "バカとテストと召喚獣",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/db/a1/3326_lwy94.jpg",
+        "coverUrl": "covers/e5133782756b.jpg",
         "bangumiId": 3326,
         "year": 2010,
         "tags": [
@@ -1030,7 +1031,7 @@
         "kind": "anime",
         "name": "甘城光辉游乐园",
         "originalName": "甘城ブリリアントパーク",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/69/e5/93545_zYRKK.jpg",
+        "coverUrl": "covers/5ab63ed4bc61.jpg",
         "bangumiId": 93545,
         "year": 2014,
         "tags": [
@@ -1046,7 +1047,7 @@
         "kind": "anime",
         "name": "魔禁",
         "originalName": "とある魔術の禁書目録",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/76/6d/1014_nqAH8.jpg",
+        "coverUrl": "covers/bcf8a56c4e32.jpg",
         "bangumiId": 1014,
         "year": 2008,
         "tags": [
@@ -1062,7 +1063,7 @@
         "kind": "anime",
         "name": "斩赤红之瞳",
         "originalName": "アカメが斬る!",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/5e/e3/94244_aCTut.jpg",
+        "coverUrl": "covers/161a8d8e73e4.jpg",
         "bangumiId": 94244,
         "year": 2014,
         "tags": [
@@ -1078,7 +1079,7 @@
         "kind": "anime",
         "name": "月色真美",
         "originalName": "月がきれい",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/a8/41/207573_95N29.jpg",
+        "coverUrl": "covers/3c13bd4df11b.jpg",
         "bangumiId": 207573,
         "year": 2017,
         "tags": [
@@ -1094,7 +1095,7 @@
         "kind": "anime",
         "name": "刀剑神域",
         "originalName": "ソードアート・オンライン",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/2e/c8/23686_e36x9.jpg",
+        "coverUrl": "covers/bbfe45336050.jpg",
         "bangumiId": 23686,
         "year": 2012,
         "tags": [
@@ -1110,7 +1111,7 @@
         "kind": "anime",
         "name": "约战",
         "originalName": "デート・ア・ライブ",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/99/08/49131_CIPjC.jpg",
+        "coverUrl": "covers/594d017855ad.jpg",
         "bangumiId": 49131,
         "year": 2013,
         "tags": [
@@ -1126,7 +1127,7 @@
         "kind": "anime",
         "name": "拉拉",
         "originalName": "ラブライブ!",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/75/74/49294_ISOI2.jpg",
+        "coverUrl": "covers/b1519c91480e.jpg",
         "bangumiId": 49294,
         "year": 2013,
         "tags": [
@@ -1142,7 +1143,7 @@
         "kind": "anime",
         "name": "龙女仆",
         "originalName": "小林さんちのメイドラゴン",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/e9/15/179949_c2j50.jpg",
+        "coverUrl": "covers/5eb6ceb09f5d.jpg",
         "bangumiId": 179949,
         "year": 2017,
         "tags": [
@@ -1158,7 +1159,7 @@
         "kind": "anime",
         "name": "春物",
         "originalName": "やはり俺の青春ラブコメはまちがっている。",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/1e/f1/54433_JZ99l.jpg",
+        "coverUrl": "covers/fe74fd6ded45.jpg",
         "bangumiId": 54433,
         "year": 2013,
         "tags": [
@@ -1174,7 +1175,7 @@
         "kind": "anime",
         "name": "春猪",
         "originalName": "青春ブタ野郎はバニーガール先輩の夢を見ない",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/b9/45/240038_b5j7g.jpg",
+        "coverUrl": "covers/334158fb1788.jpg",
         "bangumiId": 240038,
         "year": 2018,
         "tags": [
@@ -1190,7 +1191,7 @@
         "kind": "anime",
         "name": "夏洛特",
         "originalName": "Charlotte",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/9b/d6/120925_Zp040.jpg",
+        "coverUrl": "covers/713f89764067.jpg",
         "bangumiId": 120925,
         "year": 2015,
         "tags": [
@@ -1206,7 +1207,7 @@
         "kind": "anime",
         "name": "Go sick",
         "originalName": "GOSICK -ゴシック-",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/9d/3d/9781_Kkik8.jpg",
+        "coverUrl": "covers/aaae143c7a3b.jpg",
         "bangumiId": 9781,
         "year": 2011,
         "tags": [
@@ -1222,7 +1223,7 @@
         "kind": "anime",
         "name": "转生成蜘蛛又怎样",
         "originalName": "蜘蛛ですが、なにか?",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/83/73/252782_aWyEn.jpg",
+        "coverUrl": "covers/18d8e036aea2.jpg",
         "bangumiId": 252782,
         "year": 2021,
         "tags": [
@@ -1238,7 +1239,7 @@
         "kind": "anime",
         "name": "异世界舅舅",
         "originalName": "異世界おじさん",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/1a/75/339326_v466V.jpg",
+        "coverUrl": "covers/d8b86a83120f.jpg",
         "bangumiId": 339326,
         "year": 2022,
         "tags": [
@@ -1254,7 +1255,7 @@
         "kind": "anime",
         "name": "魔王勇者",
         "originalName": "まおゆう魔王勇者",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/ad/6b/43197_0bLWN.jpg",
+        "coverUrl": "covers/22443aa5130d.jpg",
         "bangumiId": 43197,
         "year": 2013,
         "tags": [
@@ -1270,7 +1271,7 @@
         "kind": "anime",
         "name": "工作细胞",
         "originalName": "はたらく細胞",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/84/fc/235612_EHO4Q.jpg",
+        "coverUrl": "covers/feb1e51ff072.jpg",
         "bangumiId": 235612,
         "year": 2018,
         "tags": [
@@ -1286,7 +1287,7 @@
         "kind": "anime",
         "name": "美术社",
         "originalName": "この美術部には問題がある！",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/b6/fb/150746_AAL5A.jpg",
+        "coverUrl": "covers/621a77558243.jpg",
         "bangumiId": 150746,
         "year": 2016,
         "tags": [
@@ -1302,7 +1303,7 @@
         "kind": "anime",
         "name": "莉可丽丝",
         "originalName": "リコリス・リコイル",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/65/19/364450_xx2zx.jpg",
+        "coverUrl": "covers/cdfdff488651.jpg",
         "bangumiId": 364450,
         "year": 2022,
         "tags": [
@@ -1318,7 +1319,7 @@
         "kind": "anime",
         "name": "小埋",
         "originalName": "干物妹! うまるちゃん",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/41/2c/120187_nXjYb.jpg",
+        "coverUrl": "covers/96ef5e0716f5.jpg",
         "bangumiId": 120187,
         "year": 2015,
         "tags": [
@@ -1334,7 +1335,7 @@
         "kind": "anime",
         "name": "相合之物",
         "originalName": "であいもん",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/41/49/333664_d4Py9.jpg",
+        "coverUrl": "covers/be8b77c253a7.jpg",
         "bangumiId": 333664,
         "year": 2022,
         "tags": [
@@ -1350,7 +1351,7 @@
         "kind": "anime",
         "name": "未来日记",
         "originalName": "未来日記",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/0a/3d/16235_5GJQH.jpg",
+        "coverUrl": "covers/fb3c6ca79739.jpg",
         "bangumiId": 16235,
         "year": 2011,
         "tags": [
@@ -1366,7 +1367,7 @@
         "kind": "anime",
         "name": "间谍过家家",
         "originalName": "SPY×FAMILY",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/de/4a/329906_hmtVD.jpg",
+        "coverUrl": "covers/9511c53d3ed4.jpg",
         "bangumiId": 329906,
         "year": 2022,
         "tags": [
@@ -1382,7 +1383,7 @@
         "kind": "anime",
         "name": "龙与虎",
         "originalName": "とらドラ！",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/a4/30/909_e5zhk.jpg",
+        "coverUrl": "covers/9449f9d10031.jpg",
         "bangumiId": 909,
         "year": 2008,
         "tags": [
@@ -1398,7 +1399,7 @@
         "kind": "anime",
         "name": "天气之子",
         "originalName": "天気の子",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/00/e8/269235_Dg6gZ.jpg",
+        "coverUrl": "covers/826a21efa7ff.jpg",
         "bangumiId": 269235,
         "year": 2019,
         "tags": [
@@ -1414,7 +1415,7 @@
         "kind": "anime",
         "name": "京紫",
         "originalName": "ヴァイオレット・エヴァーガーデン",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/1e/e2/183878_Fef1o.jpg",
+        "coverUrl": "covers/ed0d6765aba8.jpg",
         "bangumiId": 183878,
         "year": 2018,
         "tags": [
@@ -1430,7 +1431,7 @@
         "kind": "anime",
         "name": "不当哥哥了",
         "originalName": "お兄ちゃんはおしまい！",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/7e/ca/378862_24TnR.jpg",
+        "coverUrl": "covers/cf558218761c.jpg",
         "bangumiId": 378862,
         "year": 2023,
         "tags": [
@@ -1446,7 +1447,7 @@
         "kind": "anime",
         "name": "京吹",
         "originalName": "響け！ユーフォニアム2",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/69/28/152091_Bg7Hc.jpg",
+        "coverUrl": "covers/65260a3f8918.jpg",
         "bangumiId": 152091,
         "year": 2016,
         "tags": [
@@ -1462,7 +1463,7 @@
         "kind": "anime",
         "name": "我心危",
         "originalName": "僕の心のヤバイやつ",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/01/ee/394260_VMqvV.jpg",
+        "coverUrl": "covers/1809199891cb.jpg",
         "bangumiId": 394260,
         "year": 2023,
         "tags": [
@@ -1478,7 +1479,7 @@
         "kind": "anime",
         "name": "骨王",
         "originalName": "オーバーロード",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/cd/a9/112146_qr9m3.jpg",
+        "coverUrl": "covers/ae9e3e76fe99.jpg",
         "bangumiId": 112146,
         "year": 2015,
         "tags": [
@@ -1494,7 +1495,7 @@
         "kind": "anime",
         "name": "前辈很烦",
         "originalName": "先輩がうざい後輩の話",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/68/a5/309670_SCMw3.jpg",
+        "coverUrl": "covers/864e026f1996.jpg",
         "bangumiId": 309670,
         "year": 2021,
         "tags": [
@@ -1510,7 +1511,7 @@
         "kind": "anime",
         "name": "迷宫企业",
         "originalName": "迷宮ブラックカンパニー",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/cd/25/309668_i1qWh.jpg",
+        "coverUrl": "covers/0fb040da0520.jpg",
         "bangumiId": 309668,
         "year": 2021,
         "tags": [
@@ -1526,7 +1527,7 @@
         "kind": "anime",
         "name": "龙王的工作",
         "originalName": "りゅうおうのおしごと！",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/58/d3/219658_Reey1.jpg",
+        "coverUrl": "covers/13352b77cb80.jpg",
         "bangumiId": 219658,
         "year": 2018,
         "tags": [
@@ -1542,7 +1543,7 @@
         "kind": "anime",
         "name": "极主夫道",
         "originalName": "極主夫道",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/18/51/317691_SiTJ2.jpg",
+        "coverUrl": "covers/5eab85d61a2f.jpg",
         "bangumiId": 317691,
         "year": 2021,
         "tags": [
@@ -1558,7 +1559,7 @@
         "kind": "anime",
         "name": "总之就是非常可爱",
         "originalName": "トニカクカワイイ",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/66/50/301541_p2z4K.jpg",
+        "coverUrl": "covers/69e30c23583a.jpg",
         "bangumiId": 301541,
         "year": 2020,
         "tags": [
@@ -1574,7 +1575,7 @@
         "kind": "anime",
         "name": "高木同学",
         "originalName": "からかい上手の高木さん",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/09/16/219200_wFT9i.jpg",
+        "coverUrl": "covers/c7fded1dc0c4.jpg",
         "bangumiId": 219200,
         "year": 2018,
         "tags": [
@@ -1590,7 +1591,7 @@
         "kind": "anime",
         "name": "五等分",
         "originalName": "五等分の花嫁",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/fd/cd/256114_mvRVq.jpg",
+        "coverUrl": "covers/836fa8af3df1.jpg",
         "bangumiId": 256114,
         "year": 2019,
         "tags": [
@@ -1606,7 +1607,7 @@
         "kind": "anime",
         "name": "憧魔",
         "originalName": "魔法少女にあこがれて",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/96/d1/424663_mM5GN.jpg",
+        "coverUrl": "covers/57539c77f4e4.jpg",
         "bangumiId": 424663,
         "year": 2024,
         "tags": [
@@ -1622,7 +1623,7 @@
         "kind": "anime",
         "name": "珈百璃",
         "originalName": "ガヴリールドロップアウト",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/39/3d/188091_diaJ7.jpg",
+        "coverUrl": "covers/bb99a099296e.jpg",
         "bangumiId": 188091,
         "year": 2017,
         "tags": [
@@ -1637,7 +1638,7 @@
         "id": "anime-one-room-31a8",
         "kind": "anime",
         "name": "one room",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/40/69/198395_zRIuN.jpg",
+        "coverUrl": "covers/25a1d751c164.jpg",
         "bangumiId": 198395,
         "year": 2017,
         "tags": [
@@ -1653,7 +1654,7 @@
         "kind": "anime",
         "name": "樱花庄",
         "originalName": "さくら荘のペットな彼女",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/01/a2/41488_qw09G.jpg",
+        "coverUrl": "covers/57b5a9ffcce7.jpg",
         "bangumiId": 41488,
         "year": 2012,
         "tags": [
@@ -1669,7 +1670,7 @@
         "kind": "anime",
         "name": "田中君",
         "originalName": "田中くんはいつもけだるげ",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/cc/1d/155704_uU755.jpg",
+        "coverUrl": "covers/cde42449d834.jpg",
         "bangumiId": 155704,
         "year": 2016,
         "tags": [
@@ -1685,7 +1686,7 @@
         "kind": "anime",
         "name": "少主跑得快",
         "originalName": "逃げ上手の若君",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/32/14/424573_YYLzT.jpg",
+        "coverUrl": "covers/1327f2aef4e2.jpg",
         "bangumiId": 424573,
         "year": 2024,
         "tags": [
@@ -1701,7 +1702,7 @@
         "kind": "anime",
         "name": "蓝箱",
         "originalName": "アオのハコ Season 2",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/f1/6c/548156_L3fC6.jpg",
+        "coverUrl": "covers/ff111c2be03c.jpg",
         "bangumiId": 548156,
         "year": 2026,
         "tags": [
@@ -1717,7 +1718,7 @@
         "kind": "anime",
         "name": "药屋少女的呢喃",
         "originalName": "薬屋のひとりごと",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/fe/31/420628_2ZEz0.jpg",
+        "coverUrl": "covers/529b99ebe0c3.jpg",
         "bangumiId": 420628,
         "year": 2023,
         "tags": [
@@ -1733,7 +1734,7 @@
         "kind": "anime",
         "name": "派对浪客孔明",
         "originalName": "パリピ孔明",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/93/98/356756_ro03P.jpg",
+        "coverUrl": "covers/b52a4a375911.jpg",
         "bangumiId": 356756,
         "year": 2022,
         "tags": [
@@ -1749,7 +1750,7 @@
         "kind": "anime",
         "name": "国家队",
         "originalName": "ダーリン・イン・ザ・フランキス",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/77/dd/218711_5Z5t1.jpg",
+        "coverUrl": "covers/fa5dcbd9c76b.jpg",
         "bangumiId": 218711,
         "year": 2018,
         "tags": [
@@ -1765,7 +1766,7 @@
         "kind": "anime",
         "name": "angel beats",
         "originalName": "Angel Beats!",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/ff/14/1851_ZFEg7.jpg",
+        "coverUrl": "covers/485011114934.jpg",
         "bangumiId": 1851,
         "year": 2010,
         "tags": [
@@ -1781,7 +1782,7 @@
         "kind": "anime",
         "name": "义妹生活",
         "originalName": "義妹生活",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/40/01/393037_I7mvN.jpg",
+        "coverUrl": "covers/851187da0e71.jpg",
         "bangumiId": 393037,
         "year": 2024,
         "tags": [
@@ -1797,7 +1798,7 @@
         "kind": "anime",
         "name": "街角魔族",
         "originalName": "まちカドまぞく",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/af/22/272510_BZ00p.jpg",
+        "coverUrl": "covers/1e2603b52db8.jpg",
         "bangumiId": 272510,
         "year": 2019,
         "tags": [
@@ -1813,7 +1814,7 @@
         "kind": "anime",
         "name": "魔女与使魔",
         "originalName": "ウィッチウォッチ",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/5e/4f/506672_K9EQT.jpg",
+        "coverUrl": "covers/861e0b66e15b.jpg",
         "bangumiId": 506672,
         "year": 2025,
         "tags": [
@@ -1829,7 +1830,7 @@
         "kind": "anime",
         "name": "徒然喜欢你",
         "originalName": "徒然チルドレン",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/79/ae/208754_JyZ00.jpg",
+        "coverUrl": "covers/3f4e42e75f92.jpg",
         "bangumiId": 208754,
         "year": 2017,
         "tags": [
@@ -1845,7 +1846,7 @@
         "kind": "anime",
         "name": "境界的彼方",
         "originalName": "境界の彼方",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/0e/32/49278_mo7EP.jpg",
+        "coverUrl": "covers/ba989c36e738.jpg",
         "bangumiId": 49278,
         "year": 2013,
         "tags": [
@@ -1861,7 +1862,7 @@
         "kind": "anime",
         "name": "埃罗芒阿老师",
         "originalName": "エロマンガ先生",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/87/bf/172498_wfm40.jpg",
+        "coverUrl": "covers/96a630c1c97c.jpg",
         "bangumiId": 172498,
         "year": 2017,
         "tags": [
@@ -1877,7 +1878,7 @@
         "kind": "anime",
         "name": "夏日口袋",
         "originalName": "Summer Pockets",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/23/ce/363957_pgptl.jpg",
+        "coverUrl": "covers/3a8c5da8b8de.jpg",
         "bangumiId": 363957,
         "year": 2025,
         "tags": [
@@ -1893,7 +1894,7 @@
         "kind": "anime",
         "name": "在超市后门抽烟的二人",
         "originalName": "スーパーの裏でヤニ吸うふたり",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/6f/42/571784_leRlL.jpg",
+        "coverUrl": "covers/69bc25b493fb.jpg",
         "bangumiId": 571784,
         "year": 2026,
         "tags": [
@@ -1909,7 +1910,7 @@
         "kind": "anime",
         "name": "猫与龙",
         "originalName": "猫と竜",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/c5/16/538760_T0rxN.jpg",
+        "coverUrl": "covers/d8c1e5907bb5.jpg",
         "bangumiId": 538760,
         "year": 2026,
         "tags": [
@@ -1925,7 +1926,7 @@
         "kind": "anime",
         "name": "向日葵马戏团",
         "originalName": "グロウアップショウ ～ひまわりのサーカス団～",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/0c/cf/570583_d3QZD.jpg",
+        "coverUrl": "covers/862a34af20b3.jpg",
         "bangumiId": 570583,
         "year": 2026,
         "tags": [
@@ -1941,7 +1942,7 @@
         "kind": "anime",
         "name": "乱世千金",
         "originalName": "凶乱令嬢ニア・リストン 病弱令嬢に転生した神殺しの武人の華麗なる無双録",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/c6/8d/624085_eee51.jpg",
+        "coverUrl": "covers/7da181da000c.jpg",
         "bangumiId": 624085,
         "year": 2026,
         "tags": [
@@ -1957,7 +1958,7 @@
         "kind": "anime",
         "name": "atri",
         "originalName": "ATRI -My Dear Moments-",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/66/6d/397604_TgJ63.jpg",
+        "coverUrl": "covers/0b54b7d7a050.jpg",
         "bangumiId": 397604,
         "year": 2024,
         "tags": [
@@ -1973,7 +1974,7 @@
         "kind": "anime",
         "name": "盾娘",
         "originalName": "痛いのは嫌なので防御力に極振りしたいと思います。",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/c7/35/268545_yPJHc.jpg",
+        "coverUrl": "covers/165ac7f5c9c5.jpg",
         "bangumiId": 268545,
         "year": 2020,
         "tags": [
@@ -1989,7 +1990,7 @@
         "kind": "anime",
         "name": "凤傲天",
         "originalName": "私、能力は平均値でって言ったよね！",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/2e/97/238962_JPj2j.jpg",
+        "coverUrl": "covers/5ca5587317e0.jpg",
         "coverFit": "cover-center",
         "bangumiId": 238962,
         "year": 2019,
@@ -2006,7 +2007,7 @@
         "kind": "anime",
         "name": "300年史莱姆",
         "originalName": "スライム倒して300年、知らないうちにレベルMAXになってました",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/01/e4/292969_RLbg9.jpg",
+        "coverUrl": "covers/160ac68b40c7.jpg",
         "bangumiId": 292969,
         "year": 2021,
         "tags": [
@@ -2022,7 +2023,7 @@
         "kind": "anime",
         "name": "打工魔王",
         "originalName": "はたらく魔王さま!",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/4a/9f/50814_B44q8.jpg",
+        "coverUrl": "covers/ccdd2d36d4ac.jpg",
         "bangumiId": 50814,
         "year": 2013,
         "tags": [
@@ -2038,7 +2039,7 @@
         "kind": "anime",
         "name": "古利特",
         "originalName": "SSSS.GRIDMAN",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/d1/78/218712_c2Db6.jpg",
+        "coverUrl": "covers/369912200743.jpg",
         "bangumiId": 218712,
         "year": 2018,
         "tags": [
@@ -2054,7 +2055,7 @@
         "kind": "anime",
         "name": "友崎君",
         "originalName": "弱キャラ友崎くん",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/c8/42/292527_0G0zk.jpg",
+        "coverUrl": "covers/eb6a1ff03e04.jpg",
         "bangumiId": 292527,
         "year": 2021,
         "tags": [
@@ -2070,7 +2071,7 @@
         "kind": "anime",
         "name": "笨女孩",
         "originalName": "アホガール",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/bf/83/208450_0l5MJ.jpg",
+        "coverUrl": "covers/524e3203dac0.jpg",
         "bangumiId": 208450,
         "year": 2017,
         "tags": [
@@ -2086,7 +2087,7 @@
         "kind": "anime",
         "name": "在下坂本",
         "originalName": "坂本ですが？",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/7c/01/165829_cwSZV.jpg",
+        "coverUrl": "covers/57c5bde41035.jpg",
         "bangumiId": 165829,
         "year": 2016,
         "tags": [
@@ -2102,7 +2103,7 @@
         "kind": "anime",
         "name": "我们的重置人生",
         "originalName": "ぼくたちのリメイク",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/1d/ea/296870_gtFm2.jpg",
+        "coverUrl": "covers/0c5a5b1eda65.jpg",
         "bangumiId": 296870,
         "year": 2021,
         "tags": [
@@ -2118,7 +2119,7 @@
         "kind": "anime",
         "name": "拔旗恶役",
         "originalName": "乙女ゲームの破滅フラグしかない悪役令嬢に転生してしまった…",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/12/db/264089_1EkJP.jpg",
+        "coverUrl": "covers/e5f1ceb47be4.jpg",
         "bangumiId": 264089,
         "year": 2020,
         "tags": [
@@ -2134,7 +2135,7 @@
         "kind": "anime",
         "name": "无能者娜娜",
         "originalName": "無能なナナ",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/02/7e/302418_0sZ4N.jpg",
+        "coverUrl": "covers/79cdb909009d.jpg",
         "bangumiId": 302418,
         "year": 2020,
         "tags": [
@@ -2150,7 +2151,7 @@
         "kind": "anime",
         "name": "见面五秒开始战斗",
         "originalName": "出会って5秒でバトル",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/4b/34/319286_Yt9hb.jpg",
+        "coverUrl": "covers/04de78a1d15f.jpg",
         "bangumiId": 319286,
         "year": 2021,
         "tags": [
@@ -2166,7 +2167,7 @@
         "kind": "anime",
         "name": "蓝色监狱",
         "originalName": "ブルーロック",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/b4/db/341163_l525N.jpg",
+        "coverUrl": "covers/48dae1356b8e.jpg",
         "bangumiId": 341163,
         "year": 2022,
         "tags": [
@@ -2182,7 +2183,7 @@
         "kind": "anime",
         "name": "达尔文游戏",
         "originalName": "ダーウィンズゲーム",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/18/a4/266147_kQR5x.jpg",
+        "coverUrl": "covers/604f91714464.jpg",
         "bangumiId": 266147,
         "year": 2020,
         "tags": [
@@ -2198,7 +2199,7 @@
         "kind": "anime",
         "name": "点兔",
         "originalName": "ご注文はうさぎですか？",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/9f/2f/88287_h4xKo.jpg",
+        "coverUrl": "covers/0d6143710324.jpg",
         "bangumiId": 88287,
         "year": 2014,
         "tags": [
@@ -2213,7 +2214,7 @@
         "id": "anime-new-game-6fe7",
         "kind": "anime",
         "name": "new game",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/0f/79/150775_rRSAT.jpg",
+        "coverUrl": "covers/b1b6c2a07961.jpg",
         "bangumiId": 150775,
         "year": 2016,
         "tags": [
@@ -2228,7 +2229,7 @@
         "id": "anime-cc62",
         "kind": "anime",
         "name": "川柳少女",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/b4/fb/268510_XKKrF.jpg",
+        "coverUrl": "covers/1ec7c8dcd879.jpg",
         "bangumiId": 268510,
         "year": 2019,
         "tags": [
@@ -2244,7 +2245,7 @@
         "kind": "anime",
         "name": "炽天使",
         "originalName": "終わりのセラフ",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/3c/bd/112151_qJg8v.jpg",
+        "coverUrl": "covers/9f7e3b43993c.jpg",
         "bangumiId": 112151,
         "year": 2015,
         "tags": [
@@ -2260,7 +2261,7 @@
         "kind": "anime",
         "name": "虚构推理",
         "originalName": "虚構推理",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/6c/3b/271687_1326P.jpg",
+        "coverUrl": "covers/dbd3a94febcf.jpg",
         "bangumiId": 271687,
         "year": 2020,
         "tags": [
@@ -2276,7 +2277,7 @@
         "kind": "anime",
         "name": "公主联结",
         "originalName": "プリンセスコネクト！Re:Dive",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/b0/09/274646_yTEYw.jpg",
+        "coverUrl": "covers/86852b3d0f1f.jpg",
         "bangumiId": 274646,
         "year": 2020,
         "tags": [
@@ -2292,7 +2293,7 @@
         "kind": "anime",
         "name": "异世界药剂师",
         "originalName": "異世界居酒屋～古都アイテーリアの居酒屋のぶ～",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/18/30/198894_5ORWq.jpg",
+        "coverUrl": "covers/684d8d222ee5.jpg",
         "bangumiId": 198894,
         "year": 2018,
         "tags": [
@@ -2308,7 +2309,7 @@
         "kind": "anime",
         "name": "退队勇者",
         "originalName": "一瞬で治療していたのに役立たずと追放された天才治癒師、闇ヒーラーとして楽しく生きる",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/20/a4/484402_S8jgS.jpg",
+        "coverUrl": "covers/39e2a2ef99ba.jpg",
         "bangumiId": 484402,
         "year": 2025,
         "tags": [
@@ -2324,7 +2325,7 @@
         "kind": "anime",
         "name": "邻家索菲",
         "originalName": "となりの吸血鬼さん",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/b7/12/241158_H3b25.jpg",
+        "coverUrl": "covers/6d2ad875297a.jpg",
         "bangumiId": 241158,
         "year": 2018,
         "tags": [
@@ -2340,7 +2341,7 @@
         "kind": "anime",
         "name": "侦探已死",
         "originalName": "探偵はもう、死んでいる。",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/e0/8e/325727_U1eEj.jpg",
+        "coverUrl": "covers/b28c3e054fdd.jpg",
         "bangumiId": 325727,
         "year": 2021,
         "tags": [
@@ -2356,7 +2357,7 @@
         "kind": "anime",
         "name": "理科生坠入情网",
         "originalName": "理系が恋に落ちたので証明してみた。",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/35/bb/271145_e4LNZ.jpg",
+        "coverUrl": "covers/91771ccd8251.jpg",
         "bangumiId": 271145,
         "year": 2020,
         "tags": [
@@ -2372,7 +2373,7 @@
         "kind": "anime",
         "name": "实教",
         "originalName": "ようこそ実力至上主義の教室へ",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/87/01/214272_vlcWz.jpg",
+        "coverUrl": "covers/ced67901dea4.jpg",
         "bangumiId": 214272,
         "year": 2017,
         "tags": [
@@ -2388,7 +2389,7 @@
         "kind": "anime",
         "name": "无神世界",
         "originalName": "神無き世界のカミサマ活動",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/e5/59/377607_8w26i.jpg",
+        "coverUrl": "covers/b57f30e6cce0.jpg",
         "bangumiId": 377607,
         "year": 2023,
         "tags": [
@@ -2404,7 +2405,7 @@
         "kind": "anime",
         "name": "矢守同学",
         "originalName": "可愛いだけじゃない式守さん",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/6a/7b/324295_Klk2K.jpg",
+        "coverUrl": "covers/6353c7103336.jpg",
         "bangumiId": 324295,
         "year": 2022,
         "tags": [
@@ -2420,7 +2421,7 @@
         "kind": "anime",
         "name": "久保同学",
         "originalName": "久保さんは僕を許さない",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/12/39/381793_oNshs.jpg",
+        "coverUrl": "covers/746fac704ad6.jpg",
         "bangumiId": 381793,
         "year": 2023,
         "tags": [
@@ -2435,7 +2436,7 @@
         "id": "anime-relife-4a4f",
         "kind": "anime",
         "name": "relife",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/e0/a2/126173_II0Y1.jpg",
+        "coverUrl": "covers/a607a7882ef0.jpg",
         "bangumiId": 126173,
         "year": 2016,
         "tags": [
@@ -2451,7 +2452,7 @@
         "kind": "anime",
         "name": "尖帽子的魔法工坊",
         "originalName": "とんがり帽子のアトリエ",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/27/ff/377130_wDU1x.jpg",
+        "coverUrl": "covers/bcea3c57fc48.jpg",
         "bangumiId": 377130,
         "year": 2026,
         "tags": [
@@ -2467,7 +2468,7 @@
         "kind": "anime",
         "name": "赛马娘 III",
         "originalName": "ウマ娘 プリティーダービー Season 3",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/c1/30/407332_0I58c.jpg",
+        "coverUrl": "covers/01fe02f7eac6.jpg",
         "bangumiId": 407332,
         "year": 2023,
         "tags": [
@@ -2482,7 +2483,7 @@
         "id": "anime-ave-mujica-eabd",
         "kind": "anime",
         "name": "Ave Mujica",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/77/c3/454684_ZH5tU.jpg",
+        "coverUrl": "covers/0bd3e699a1fd.jpg",
         "bangumiId": 454684,
         "year": 2025,
         "tags": [
@@ -2498,7 +2499,7 @@
         "kind": "anime",
         "name": "夜水母",
         "originalName": "夜のクラゲは泳げない",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/f2/8f/425909_M7W7T.jpg",
+        "coverUrl": "covers/df4c93057c7c.jpg",
         "bangumiId": 425909,
         "year": 2024,
         "tags": [
@@ -2514,7 +2515,7 @@
         "kind": "anime",
         "name": "我推的孩子",
         "originalName": "【推しの子】",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/35/b2/303186_oE6Bo.jpg",
+        "coverUrl": "covers/283845fcbdb4.jpg",
         "coverFit": "cover-center",
         "bangumiId": 303186,
         "year": 2020,
@@ -2531,7 +2532,7 @@
         "kind": "anime",
         "name": "边缘行者 2",
         "originalName": "Cyberpunk: Edgerunners 2",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/db/94/513878_5f77g.jpg",
+        "coverUrl": "covers/931d5ecbdbb4.jpg",
         "bangumiId": 513878,
         "year": 2026,
         "tags": [
@@ -2547,7 +2548,7 @@
         "kind": "anime",
         "name": "终物语",
         "originalName": "終物語(下)",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/53/29/175596_Dp6j4.jpg",
+        "coverUrl": "covers/9bb2d6c88d87.jpg",
         "bangumiId": 175596,
         "year": 2017,
         "tags": [
@@ -2563,7 +2564,7 @@
         "kind": "anime",
         "name": "jo7",
         "originalName": "スティール・ボール・ラン ジョジョの奇妙な冒険 1st STAGE",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/31/06/551918_k5ppS.jpg",
+        "coverUrl": "covers/cc64613d8ab5.jpg",
         "bangumiId": 551918,
         "year": 2026,
         "tags": [
@@ -2579,7 +2580,7 @@
         "kind": "anime",
         "name": "eva",
         "originalName": "新世紀エヴァンゲリオン",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/e5/69/265_Z5Uou.jpg",
+        "coverUrl": "covers/cd77e496a16c.jpg",
         "bangumiId": 265,
         "year": 1995,
         "tags": [
@@ -2595,7 +2596,7 @@
         "kind": "anime",
         "name": "巨人",
         "originalName": "進撃の巨人",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/78/c9/55770_HsJfh.jpg",
+        "coverUrl": "covers/efd0b335ad43.jpg",
         "bangumiId": 55770,
         "year": 2013,
         "tags": [
@@ -2611,7 +2612,7 @@
         "kind": "anime",
         "name": "咒术",
         "originalName": "呪術廻戦",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/60/fe/294993_JrrzK.jpg",
+        "coverUrl": "covers/f29351f908f9.jpg",
         "bangumiId": 294993,
         "year": 2020,
         "tags": [
@@ -2626,7 +2627,7 @@
         "id": "anime-fate-3a1e",
         "kind": "anime",
         "name": "fate",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/f9/0f/290_6Qi5Q.jpg",
+        "coverUrl": "covers/15d049c6cd78.jpg",
         "bangumiId": 290,
         "year": 2006,
         "tags": [
@@ -2642,7 +2643,7 @@
         "kind": "anime",
         "name": "末日三问",
         "originalName": "終末なにしてますか？ 忙しいですか？ 救ってもらっていいですか？",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/a0/5f/185943_VDh22.jpg",
+        "coverUrl": "covers/dccd0be7eb8a.jpg",
         "bangumiId": 185943,
         "year": 2017,
         "tags": [
@@ -2658,7 +2659,7 @@
         "kind": "anime",
         "name": "冰海二",
         "originalName": "クリオネの灯り",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/db/7c/211276_GfVSB.jpg",
+        "coverUrl": "covers/97ab763dacf7.jpg",
         "bangumiId": 211276,
         "year": 2017,
         "tags": [
@@ -2674,7 +2675,7 @@
         "kind": "anime",
         "name": "只要长得可爱",
         "originalName": "可愛ければ変態でも好きになってくれますか？",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/54/bb/275371_naGaN.jpg",
+        "coverUrl": "covers/2c79bf2e91a6.jpg",
         "bangumiId": 275371,
         "year": 2019,
         "tags": [
@@ -2690,7 +2691,7 @@
         "kind": "anime",
         "name": "可塑性记忆",
         "originalName": "プラスティック・メモリーズ",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/1d/08/114685_Ege3l.jpg",
+        "coverUrl": "covers/17c421598369.jpg",
         "bangumiId": 114685,
         "year": 2015,
         "tags": [
@@ -2705,7 +2706,7 @@
         "id": "anime-62c2",
         "kind": "anime",
         "name": "日常",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/0e/14/9912_vHEd6.jpg",
+        "coverUrl": "covers/743feebe2ffb.jpg",
         "bangumiId": 9912,
         "year": 2011,
         "tags": [
@@ -2721,7 +2722,7 @@
         "kind": "anime",
         "name": "瓦尼塔斯",
         "originalName": "ヴァニタスの手記",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/cover/l/5a/cf/331692_O6Em2.jpg",
+        "coverUrl": "covers/c2d962c856cd.jpg",
         "bangumiId": 331692,
         "year": 2021,
         "tags": [
@@ -2747,7 +2748,7 @@
         "kind": "character",
         "name": "帝王",
         "originalName": "トウカイテイオー",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/crt/l/6a/83/50578_crt_Y9JG9.jpg",
+        "coverUrl": "covers/52f23a5d0b22.jpg",
         "bangumiId": 50578
       },
       "char-4523": {
@@ -2772,7 +2773,7 @@
         "kind": "character",
         "name": "小睦",
         "originalName": "若葉睦",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/crt/l/24/fc/132477_crt_0CX1J.jpg",
+        "coverUrl": "covers/a0931e097e86.jpg",
         "bangumiId": 132477
       },
       "char-ca6b": {
@@ -2780,7 +2781,7 @@
         "kind": "character",
         "name": "洛神",
         "originalName": "ロキシー・ミグルディア・グレイラット",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/crt/l/fe/d5/46465_crt_EByBv.jpg",
+        "coverUrl": "covers/ce5629304182.jpg",
         "bangumiId": 46465
       },
       "char-1418": {
@@ -2825,7 +2826,7 @@
         "id": "char-cc-20b8",
         "kind": "character",
         "name": "cc",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/crt/l/83/62/3_crt_028AD.jpg",
+        "coverUrl": "covers/9d255ca0b2a4.jpg",
         "bangumiId": 3
       },
       "char-83da": {
@@ -2833,7 +2834,7 @@
         "kind": "character",
         "name": "相麻堇",
         "originalName": "相麻菫",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/crt/l/1f/be/46582_crt_yLJB8.jpg",
+        "coverUrl": "covers/97e6ef04c9cd.jpg",
         "bangumiId": 46582
       },
       "char-4b54": {
@@ -2841,7 +2842,7 @@
         "kind": "character",
         "name": "助手",
         "originalName": "牧瀬紅莉栖",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/crt/l/f7/2a/12393_crt_HlWt6.jpg",
+        "coverUrl": "covers/c3e22dcdaac9.jpg",
         "bangumiId": 12393
       },
       "char-98b4": {
@@ -2864,7 +2865,7 @@
         "kind": "character",
         "name": "爱音",
         "originalName": "千早愛音",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/crt/l/87/3b/127791_crt_lLVav.jpg",
+        "coverUrl": "covers/6e84048f82e2.jpg",
         "bangumiId": 127791
       },
       "char-dcb8": {
@@ -2872,7 +2873,7 @@
         "kind": "character",
         "name": "要乐奈",
         "originalName": "要楽奈",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/crt/l/c2/a9/127792_crt_9G2va.jpg",
+        "coverUrl": "covers/ebbdae1e8f14.jpg",
         "bangumiId": 127792
       },
       "char-5aab": {
@@ -2895,7 +2896,7 @@
         "id": "char-16fc",
         "kind": "character",
         "name": "白/休比",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/crt/l/2e/28/23425_crt_J8wDz.jpg",
+        "coverUrl": "covers/8f5d2ea0e5d5.jpg",
         "bangumiId": 23425
       },
       "char-a2c4": {
@@ -2903,7 +2904,7 @@
         "kind": "character",
         "name": "三叶",
         "originalName": "宮水三葉",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/crt/l/5c/26/37242_crt_mDi7D.jpg",
+        "coverUrl": "covers/e81140b25337.jpg",
         "bangumiId": 37242
       },
       "char-445a": {
@@ -2919,7 +2920,7 @@
         "kind": "character",
         "name": "绢旗最爱",
         "originalName": "絹旗最愛",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/crt/l/00/76/20319_crt_i3F46.jpg",
+        "coverUrl": "covers/34d2eb84c1fd.jpg",
         "bangumiId": 20319
       },
       "char-6925": {
@@ -2950,7 +2951,7 @@
         "id": "char-6308",
         "kind": "character",
         "name": "温水",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/crt/l/b4/ee/111327_crt_4RiER.jpg",
+        "coverUrl": "covers/12168847ca9b.jpg",
         "bangumiId": 111327
       },
       "char-aa97": {
@@ -2958,7 +2959,7 @@
         "kind": "character",
         "name": "鲁迪",
         "originalName": "ルーデウス・グレイラット",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/crt/l/2b/a4/46462_crt_ScSry.jpg",
+        "coverUrl": "covers/a214dc57bfa2.jpg",
         "bangumiId": 46462
       },
       "char-3e7a": {
@@ -2990,7 +2991,7 @@
         "kind": "character",
         "name": "结束祈",
         "originalName": "結束いのり",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/crt/l/ca/5e/92177_crt_5dpC3.jpg",
+        "coverUrl": "covers/e97e521eb984.jpg",
         "bangumiId": 92177
       },
       "char-2725": {
@@ -2998,7 +2999,7 @@
         "kind": "character",
         "name": "小麻吕",
         "originalName": "陸奥こまろ",
-        "coverUrl": "https://lain.bgm.tv/r/400/pic/crt/l/ed/03/133201_crt_WJ85d.jpg",
+        "coverUrl": "covers/558a1eaf477a.jpg",
         "bangumiId": 133201
       }
     },
