@@ -376,6 +376,37 @@ function GuestbookConfigSession({ onClose }: { onClose: () => void }) {
                 className="h-4 w-4 cursor-pointer accent-[var(--accent)]"
               />
             </label>
+
+            {provider === 'waline' && (
+              <div
+                role="note"
+                className="space-y-1.5 rounded-xl border px-3 py-2.5 text-[11px] leading-relaxed"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--bg-surface)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                <p className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  Waline 国内头像源与登录说明
+                </p>
+                <p>
+                  客户端已启用 <code>login: &apos;enable&apos;</code>，匿名邮箱留言与登录自定义头像/编辑删评并存。为避免国内访客头像裂图，建议在 Waline 服务端配置环境变量：
+                </p>
+                <pre
+                  className="overflow-x-auto rounded-lg border px-2.5 py-1.5 font-mono text-[11px]"
+                  style={{
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  <code>GRAVATAR_STR=https://cravatar.cn/avatar/&#123;&#123;mail|md5&#125;&#125;</code>
+                </pre>
+                <p>
+                  管理员密码与 Token 仅在服务端后台保管，绝不写入本配置或 <code>data.json</code>。
+                </p>
+              </div>
+            )}
           </div>
         )}
 

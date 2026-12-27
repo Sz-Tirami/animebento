@@ -53,6 +53,8 @@ export interface GuestbookCardProps {
   headerAction?: ReactNode;
   themeMode: 'light' | 'dark';
   onOpenConfig?: () => void;
+  /** 仅用于测试注入，缺省动态加载官方 Waline ESM CDN */
+  walineLoader?: () => Promise<WalineModule>;
 }
 
 function isDangerousProtocol(value: string): boolean {
@@ -140,7 +142,12 @@ function ensureWalineStylesheet(): void {
   document.head.appendChild(link);
 }
 
-export function GuestbookCard({ headerAction, themeMode, onOpenConfig }: GuestbookCardProps) {
+export function GuestbookCard({
+  headerAction,
+  themeMode,
+  onOpenConfig,
+  walineLoader,
+}: GuestbookCardProps) {
   const { data, isEditMode, updateData } = useAppStore();
   const config = data.guestbook;
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -212,7 +219,9 @@ export function GuestbookCard({ headerAction, themeMode, onOpenConfig }: Guestbo
       ensureWalineStylesheet();
       const mountWaline = async () => {
         try {
-          const mod = (await import(/* @vite-ignore */ WALINE_ESM_URL)) as WalineModule;
+          const mod = walineLoader
+            ? await walineLoader()
+            : ((await import(/* @vite-ignore */ WALINE_ESM_URL)) as WalineModule);
           if (cancelled || !containerRef.current) return;
           if (typeof mod?.init !== 'function') {
             reportError('Waline 脚本加载成功但未找到 init 入口，请稍后重试或检查 CDN 地址。');
@@ -224,6 +233,7 @@ export function GuestbookCard({ headerAction, themeMode, onOpenConfig }: Guestbo
             dark: themeMode === 'dark',
             lang: 'zh-CN',
             meta: ['nick', 'mail', 'link'],
+            login: 'enable',
           });
           if (created && typeof created.destroy === 'function') {
             walineInstance = created;
@@ -365,6 +375,7 @@ export function GuestbookCard({ headerAction, themeMode, onOpenConfig }: Guestbo
     giscusCategoryId,
     themeMode,
     mountKey,
+    walineLoader,
   ]);
 
   const activeError = errorState && errorState.key === mountKey ? errorState.message : null;
@@ -500,7 +511,9 @@ export function GuestbookCard({ headerAction, themeMode, onOpenConfig }: Guestbo
 
       {readiness.ready && (provider === 'waline' || provider === 'twikoo') && allowCustomAvatar && (
         <p className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-          免登录支持自定义昵称与邮箱留言（Waline / Twikoo 将按邮箱自动匹配 Gravatar 或默认头像）。
+          {provider === 'waline'
+            ? '支持免登录邮箱留言（自动匹配头像），也支持登录账号自定义头像并编辑/删除自己的评论。'
+            : '免登录支持自定义昵称与邮箱留言（Twikoo 将按邮箱自动匹配 Gravatar 或默认头像）。'}
         </p>
       )}
 

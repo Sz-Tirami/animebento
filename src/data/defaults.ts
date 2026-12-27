@@ -80,6 +80,7 @@ export const MODULE_ORDER: readonly BentoModuleId[] = [
   'watchStatus',
   'h2lRanking',
   'guestbook',
+  'annualWatchLog',
 ] as const;
 
 export const DEFAULT_GUESTBOOK: GuestbookConfig = {
@@ -129,7 +130,7 @@ export const DEFAULT_THEME: ThemeConfig = {
 
 export const DEFAULT_LAYOUT: BentoLayoutItem[] = MODULE_ORDER.map((id) => ({
   id,
-  enabled: id !== 'guestbook',
+  enabled: id !== 'guestbook' && id !== 'annualWatchLog',
   span: MODULE_META[id].defaultSpan,
 }));
 

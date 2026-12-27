@@ -1,5 +1,6 @@
-import type { AiringDay, BangumiSearchCategory } from '../types/schema';
+import type { AiringDay, AnimeEntity, BangumiSearchCategory } from '../types/schema';
 import { readBgmCache, writeBgmCache } from '../store/storage';
+import { sanitizeImageProxyPrefix } from '../utils/imageCompress';
 
 export type BangumiImageWidth = 100 | 200 | 400 | 600 | 800 | 1200;
 
@@ -19,6 +20,17 @@ export interface BangumiRelationItem {
   originalName?: string;
   coverUrl?: string;
   type: number;
+}
+
+export interface BangumiCharacterSubject {
+  bangumiId: number;
+  name: string;
+  originalName?: string;
+  /** Bangumi subject type: 1=书籍, 2=动画, 3=音乐, 4=游戏, 6=三次元 */
+  type: number;
+  /** 角色担当，如 "主角" / "配角" / "客串" */
+  staff?: string;
+  coverUrl?: string;
 }
 
 export interface AiringWeekdayHint {
@@ -158,6 +170,7 @@ const RELATION_PRIORITY: Readonly<Record<string, number>> = {
 const memoryCache = new Map<string, BangumiSearchResult[]>();
 const relationsMemoryCache = new Map<number, BangumiRelationItem[]>();
 const tagsMemoryCache = new Map<number, string[]>();
+const characterSubjectsMemoryCache = new Map<number, BangumiCharacterSubject[]>();
 let calendarMemoryCache: Map<number, AiringDay> | null = null;
 
 /**
@@ -177,11 +190,33 @@ export function normalizeBangumiImageUrl(
   return trimmed;
 }
 
+/**
+ * 解析封面最终渲染地址：
+ * - 相对路径、data:、blob: 及非 lain.bgm.tv 外链原样直通
+ * - lain.bgm.tv 地址先归一化为 /r/{width}/pic/...，并在配置了合法反代前缀时重写为反代路径
+ */
+export function resolveCoverSrc(
+  src: string,
+  width: BangumiImageWidth = 400,
+  imageProxyPrefix?: string,
+): string {
+  const trimmed = src.trim();
+  if (!trimmed || /^(?:data:|blob:)/i.test(trimmed)) return trimmed;
+  const match = trimmed.match(LAIN_BGM_PIC_RE);
+  if (!match) return trimmed;
+  const picPath = match[1];
+  if (picPath.includes('..')) return trimmed;
+  const cleanPrefix = sanitizeImageProxyPrefix(imageProxyPrefix);
+  if (!cleanPrefix) return `https://lain.bgm.tv/r/${width}/pic/${picPath}`;
+  return `${cleanPrefix}/r/${width}/pic/${picPath}`;
+}
+
 /** 清空全部内存缓存（搜索结果、关联条目、标签建议、放送表，主要供单元测试隔离使用）。 */
 export function clearBangumiMemoryCache(): void {
   memoryCache.clear();
   relationsMemoryCache.clear();
   tagsMemoryCache.clear();
+  characterSubjectsMemoryCache.clear();
   calendarMemoryCache = null;
 }
 
@@ -813,4 +848,157 @@ export async function fetchSubjectTags(
 
   writeCachedTags(bangumiId, result);
   return [...result];
+}
+
+const CHAR_SUBJECT_TYPE_RANK: Readonly<Record<number, number>> = { 2: 0, 4: 1, 1: 2 };
+
+function subjectStaffRank(staff?: string): number {
+  if (!staff) return 2;
+  if (staff.includes('主角')) return 0;
+  if (staff.includes('配角')) return 1;
+  return 2;
+}
+
+function readCachedCharacterSubjects(characterId: number): BangumiCharacterSubject[] | null {
+  const mem = characterSubjectsMemoryCache.get(characterId);
+  if (mem) return mem.map((item) => ({ ...item }));
+
+  const entry = readSessionCacheArray(`char_subjects:${characterId}`);
+  if (!entry) return null;
+
+  const valid = entry.filter(
+    (item): item is BangumiCharacterSubject =>
+      typeof item === 'object' &&
+      item !== null &&
+      typeof (item as BangumiCharacterSubject).bangumiId === 'number' &&
+      typeof (item as BangumiCharacterSubject).name === 'string' &&
+      typeof (item as BangumiCharacterSubject).type === 'number',
+  );
+  if (valid.length !== entry.length) return null;
+
+  characterSubjectsMemoryCache.set(
+    characterId,
+    valid.map((item) => ({ ...item })),
+  );
+  return valid.map((item) => ({ ...item }));
+}
+
+function writeCachedCharacterSubjects(
+  characterId: number,
+  items: BangumiCharacterSubject[],
+): void {
+  const snapshot = items.map((item) => ({ ...item }));
+  characterSubjectsMemoryCache.set(characterId, snapshot);
+  writeSessionCacheArray(`char_subjects:${characterId}`, snapshot);
+}
+
+/**
+ * 获取角色关联出处作品（仅限编辑态由用户主动触发）。
+ * - 严格仅发送 Accept: application/json（禁设 User-Agent）
+ * - 排序：动画(2) > 游戏(4) > 书籍(1) > 其他；主角 > 配角 > 其他；原始顺序兜底
+ * - 缓存于内存与 bgm_cache:v1（key: char_subjects:{characterId}），响应 AbortSignal
+ */
+export async function fetchCharacterSubjects(
+  characterId: number,
+  signal?: AbortSignal,
+): Promise<BangumiCharacterSubject[]> {
+  if (!Number.isInteger(characterId) || characterId <= 0) return [];
+  if (signal?.aborted) {
+    throw createAbortError();
+  }
+
+  const cached = readCachedCharacterSubjects(characterId);
+  if (cached !== null) {
+    return cached;
+  }
+
+  const json = await fetchJsonWithRetry(
+    `https://api.bgm.tv/v0/characters/${characterId}/subjects`,
+    {
+      method: 'GET',
+      headers: { ...BANGUMI_GET_HEADERS },
+    },
+    signal,
+    'Bangumi 角色出处请求',
+  );
+
+  const list = Array.isArray(json) ? json : [];
+  const normalized = list
+    .map((raw, idx): { item: BangumiCharacterSubject; idx: number } | null => {
+      if (!raw || typeof raw !== 'object') return null;
+      const obj = raw as {
+        id?: unknown;
+        type?: unknown;
+        staff?: unknown;
+        name?: unknown;
+        name_cn?: unknown;
+        image?: unknown;
+        images?: BangumiImages;
+      };
+      if (typeof obj.id !== 'number' || !Number.isFinite(obj.id)) return null;
+      const rawOrig = typeof obj.name === 'string' ? obj.name.trim() : '';
+      const rawCn = typeof obj.name_cn === 'string' ? obj.name_cn.trim() : '';
+      const name = rawCn || rawOrig;
+      if (!name) return null;
+
+      const item: BangumiCharacterSubject = {
+        bangumiId: obj.id,
+        name,
+        type: typeof obj.type === 'number' && Number.isFinite(obj.type) ? obj.type : 0,
+      };
+      if (rawOrig && rawOrig !== name) item.originalName = rawOrig;
+      if (typeof obj.staff === 'string' && obj.staff.trim()) item.staff = obj.staff.trim();
+      const rawImg =
+        typeof obj.image === 'string' && obj.image.trim()
+          ? obj.image.trim()
+          : pickRawImage(obj.images);
+      if (rawImg) item.coverUrl = normalizeBangumiImageUrl(rawImg, 400);
+      return { item, idx };
+    })
+    .filter((entry): entry is { item: BangumiCharacterSubject; idx: number } => entry !== null)
+    .sort((a, b) => {
+      const typeDiff =
+        (CHAR_SUBJECT_TYPE_RANK[a.item.type] ?? 3) - (CHAR_SUBJECT_TYPE_RANK[b.item.type] ?? 3);
+      if (typeDiff !== 0) return typeDiff;
+      const staffDiff = subjectStaffRank(a.item.staff) - subjectStaffRank(b.item.staff);
+      if (staffDiff !== 0) return staffDiff;
+      return a.idx - b.idx;
+    })
+    .map((entry) => entry.item);
+
+  writeCachedCharacterSubjects(characterId, normalized);
+  return normalized.map((item) => ({ ...item }));
+}
+
+/**
+ * 将 Bangumi 角色出处作品匹配到站内番剧库 ID：
+ * 1. bangumiId 精确匹配优先；
+ * 2. 否则按 name / originalName 小写精确匹配站内 name / originalName / aliases[]。
+ */
+export function matchCatalogAnimeBySubject(
+  catalogAnime: Record<string, AnimeEntity>,
+  subject: BangumiCharacterSubject,
+): string | undefined {
+  const animeList = Object.values(catalogAnime);
+  if (Number.isInteger(subject.bangumiId) && subject.bangumiId > 0) {
+    for (const anime of animeList) {
+      if (anime.bangumiId === subject.bangumiId) return anime.id;
+    }
+  }
+
+  const targets = new Set<string>();
+  const sName = subject.name.trim().toLowerCase();
+  const sOrig = subject.originalName?.trim().toLowerCase();
+  if (sName) targets.add(sName);
+  if (sOrig) targets.add(sOrig);
+  if (targets.size === 0) return undefined;
+
+  for (const anime of animeList) {
+    const names = [anime.name, anime.originalName, ...(anime.aliases ?? [])];
+    for (const candidate of names) {
+      const norm = candidate?.trim().toLowerCase();
+      if (norm && targets.has(norm)) return anime.id;
+    }
+  }
+  return undefined;
 }

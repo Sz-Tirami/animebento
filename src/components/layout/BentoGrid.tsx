@@ -41,6 +41,8 @@ export interface BentoGridProps {
   h2lRankingSlot?: ReactNode;
   /** 供 M14 懒加载挂载访客留言板组件 */
   guestbookSlot?: ReactNode;
+  /** 供 M20 懒加载挂载年度追番志组件 */
+  annualWatchLogSlot?: ReactNode;
   /** 透传给 WatchStatusCard 的归档回调（供 M3 挂载归档弹窗） */
   onArchiveWatching?: (animeId: string) => void;
   /** 编辑态点击模块「编辑内容」按钮回调 */
@@ -51,6 +53,8 @@ export interface BentoGridProps {
   onOpenBatchCover?: (kindFilter: 'anime' | 'character') => void;
   /** 打开批量打标向导 */
   onOpenBatchTag?: () => void;
+  /** 打开批量角色出处补全向导 */
+  onOpenBatchCharacterSource?: () => void;
   /** 供 M3 在编辑态注入各模块头部右侧操作按钮 */
   moduleHeaderActions?: Partial<Record<BentoModuleId, ReactNode>>;
   className?: string;
@@ -126,11 +130,13 @@ export function BentoGrid({
   renderItemWrapper,
   h2lRankingSlot,
   guestbookSlot,
+  annualWatchLogSlot,
   onArchiveWatching,
   onEditModule,
   onOpenFramework,
   onOpenBatchCover,
   onOpenBatchTag,
+  onOpenBatchCharacterSource,
   moduleHeaderActions,
   className = '',
 }: BentoGridProps) {
@@ -211,6 +217,7 @@ export function BentoGrid({
             span={span}
             onOpenFramework={onOpenFramework}
             onOpenBatchCover={onOpenBatchCover}
+            onOpenBatchCharacterSource={onOpenBatchCharacterSource}
           />
         );
       case 'watchStatus':
@@ -219,6 +226,8 @@ export function BentoGrid({
         return h2lRankingSlot ?? <RankingPlaceholder headerAction={headerAction} />;
       case 'guestbook':
         return guestbookSlot ?? null;
+      case 'annualWatchLog':
+        return annualWatchLogSlot ?? null;
       default:
         return null;
     }

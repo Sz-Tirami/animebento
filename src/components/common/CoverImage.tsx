@@ -1,8 +1,14 @@
 import { useMemo, useState } from 'react';
 import type { CoverFitMode } from '../../types/schema';
+import {
+  normalizeBangumiImageUrl,
+  resolveCoverSrc,
+  type BangumiImageWidth,
+} from '../../services/bangumi';
+import { useOptionalImageProxyPrefix } from '../../store/useAppStore';
 import { isSafeImageUrl } from '../../utils/imageCompress';
 
-export type BangumiImageWidth = 100 | 200 | 400 | 600 | 800 | 1200;
+export type { BangumiImageWidth };
 
 export interface CoverImageProps {
   src?: string;
@@ -17,10 +23,8 @@ export interface CoverImageProps {
   aspectRatio?: string;
   shape?: 'rect' | 'rounded' | 'circle';
   showTitleOnFallback?: boolean;
+  imageProxyPrefix?: string;
 }
-
-const BANGUMI_ORIGINAL_PIC_RE = /^https?:\/\/lain\.bgm\.tv\/pic\/(.+)$/i;
-const BANGUMI_RESIZED_PIC_RE = /^https?:\/\/lain\.bgm\.tv\/r\/\d+\/pic\/(.+)$/i;
 
 const COVER_FIT_CLASS_MAP: Record<CoverFitMode, string> = {
   'cover-top': 'object-cover object-top',
@@ -94,22 +98,10 @@ export function getDeterministicPalette(seed: string): FallbackPalette {
 export function normalizeCoverUrl(rawUrl: string, width: BangumiImageWidth = 400): string {
   const trimmed = rawUrl.trim();
   if (!trimmed) return '';
-
-  const origMatch = trimmed.match(BANGUMI_ORIGINAL_PIC_RE);
-  if (origMatch) {
-    return `https://lain.bgm.tv/r/${width}/pic/${origMatch[1]}`;
-  }
-
-  const resizedMatch = trimmed.match(BANGUMI_RESIZED_PIC_RE);
-  if (resizedMatch) {
-    return `https://lain.bgm.tv/r/${width}/pic/${resizedMatch[1]}`;
-  }
-
   if (/^public\//i.test(trimmed)) {
     return `./${trimmed.slice('public/'.length)}`;
   }
-
-  return trimmed;
+  return normalizeBangumiImageUrl(trimmed, width);
 }
 
 function getInitialGlyph(text: string): string {
@@ -132,17 +124,37 @@ export function CoverImage({
   aspectRatio,
   shape = 'rounded',
   showTitleOnFallback = true,
+  imageProxyPrefix,
 }: CoverImageProps) {
+  const ctxProxyPrefix = useOptionalImageProxyPrefix();
+  const effectiveProxyPrefix = imageProxyPrefix ?? ctxProxyPrefix;
+  const [fallbackSrcKey, setFallbackSrcKey] = useState<string | null>(null);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
-  const resolvedUrl = useMemo(() => {
-    if (!src || !isSafeImageUrl(src)) return '';
+  const { directUrl, proxiedUrl } = useMemo(() => {
+    if (!src || !isSafeImageUrl(src)) return { directUrl: '', proxiedUrl: '' };
     const normalized = normalizeCoverUrl(src, width);
-    return isSafeImageUrl(normalized) ? normalized : '';
-  }, [src, width]);
+    if (!isSafeImageUrl(normalized)) return { directUrl: '', proxiedUrl: '' };
+    return {
+      directUrl: normalized,
+      proxiedUrl: resolveCoverSrc(normalized, width, effectiveProxyPrefix),
+    };
+  }, [src, width, effectiveProxyPrefix]);
 
+  const isProxied = Boolean(directUrl) && proxiedUrl !== directUrl;
+  const requestKey = `${proxiedUrl}|${directUrl}`;
+  const usingFallback = isProxied && fallbackSrcKey === requestKey;
+  const resolvedUrl = usingFallback ? directUrl : proxiedUrl;
   const isHttpUrl = /^https?:\/\//i.test(resolvedUrl);
   const showImage = Boolean(resolvedUrl) && failedUrl !== resolvedUrl;
+
+  const handleImgError = () => {
+    if (isProxied && !usingFallback) {
+      setFallbackSrcKey(requestKey);
+      return;
+    }
+    setFailedUrl(resolvedUrl);
+  };
 
   const shapeClass =
     shape === 'circle' ? 'rounded-full' : shape === 'rounded' ? 'rounded-xl' : 'rounded-none';
@@ -163,7 +175,7 @@ export function CoverImage({
           crossOrigin={isHttpUrl ? 'anonymous' : undefined}
           referrerPolicy="no-referrer"
           loading="lazy"
-          onError={() => setFailedUrl(resolvedUrl)}
+          onError={handleImgError}
           className={`h-full w-full ${fitClass} ${imgClassName}`}
         />
       ) : (

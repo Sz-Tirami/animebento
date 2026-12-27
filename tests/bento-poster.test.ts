@@ -39,9 +39,14 @@ function createMockCanvasContext() {
       drawImageCalls.push(args);
     }),
     createLinearGradient: vi.fn(() => gradient),
+    createRadialGradient: vi.fn(() => gradient),
     measureText: vi.fn((text: string) => ({ width: text.length * 10 })),
     fillStyle: '',
     strokeStyle: '',
+    shadowColor: '',
+    shadowBlur: 0,
+    shadowOffsetX: 0,
+    shadowOffsetY: 0,
     lineWidth: 1,
     font: '',
     textAlign: 'left',
@@ -77,15 +82,21 @@ function buildRichPosterData(animeCount: number, charCount: number): AnimeBentoD
       coverUrl = 'https://example.com/slow-timeout.jpg';
     } else if (i === 4) {
       coverUrl = 'javascript:alert(1)';
+    } else if (i === 5) {
+      coverUrl = 'covers/abc123def456.webp';
     }
     data.catalog.anime[id] = {
       id,
       kind: 'anime',
-      name: `测试番剧 ${i}`,
+      name: i === 6 ? '这是一部名字超级长用于测试优雅截断不重叠的动画作品标题' : `测试番剧 ${i}`,
       coverUrl,
       mediaFormat: 'TV',
     };
-    data.animeTierWall.tiers[0].entries.push({ animeId: id });
+    data.animeTierWall.tiers[0].entries.push({
+      animeId: id,
+      ...(i === 1 ? { review: '神作级分镜与演出' } : {}),
+      ...(i === 5 ? { remark: '仅动画第一季' } : {}),
+    });
   }
 
   data.catalog.characters = {};
@@ -97,8 +108,9 @@ function buildRichPosterData(animeCount: number, charCount: number): AnimeBentoD
       kind: 'character',
       name: `角色 ${i}`,
       sourceWork: `作品 ${i}`,
-      coverUrl:
-        i === 1 ? 'https://lain.bgm.tv/pic/crt/l/33/44/c1.jpg' : undefined,
+      coverUrl: i === 1 ? 'https://lain.bgm.tv/pic/crt/l/33/44/c1.jpg' : undefined,
+      // 即便设置 cover-center，海报本命角色徽章仍必须强制 alignTop = true 保头裁切
+      ...(i === 1 ? { coverFit: 'cover-center' as const } : {}),
     };
     data.characterWall.sections[0].entries.push({ characterId: id });
   }
@@ -127,7 +139,7 @@ describe('computeCoverCropRect', () => {
 });
 
 describe('computeBentoPosterLayout', () => {
-  it('caps top anime at 12, characters at 8, and stays strictly within MAX_CANVAS_PIXELS', () => {
+  it('caps top anime at 12, characters at 8, preserves review/remark, and stays within MAX_CANVAS_PIXELS', () => {
     const data = buildRichPosterData(15, 11);
     const layout = computeBentoPosterLayout(data, 2026);
 
@@ -143,6 +155,8 @@ describe('computeBentoPosterLayout', () => {
     expect(layout.topAnime.totalCount).toBe(15);
     expect(layout.topAnime.overflowCount).toBe(3);
     expect(layout.topAnime.rows).toBe(3);
+    expect(layout.topAnime.items[0].review).toBe('神作级分镜与演出');
+    expect(layout.topAnime.items[4].remark).toBe('仅动画第一季');
 
     expect(layout.characters.items).toHaveLength(POSTER_MAX_CHARACTERS);
     expect(layout.characters.totalCount).toBe(11);
@@ -159,7 +173,7 @@ describe('computeBentoPosterLayout', () => {
 });
 
 describe('renderBentoPosterToCanvas', () => {
-  it('handles >12 anime, >8 characters, missing/broken/timed-out/unsafe images and revokes all ObjectURLs', async () => {
+  it('handles >12 anime, >8 characters, review/remark, covers/ local path, broken/timed-out/unsafe images and revokes all ObjectURLs', async () => {
     const { ctx, drawnTexts, drawImageCalls } = createMockCanvasContext();
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx);
 
@@ -216,6 +230,7 @@ describe('renderBentoPosterToCanvas', () => {
         fetchImpl,
         imageTimeoutMs: 40,
         exportDate: '2026-12-27',
+        themeMode: 'dark',
       });
 
       expect(canvas).toBeInstanceOf(HTMLCanvasElement);
@@ -227,22 +242,26 @@ describe('renderBentoPosterToCanvas', () => {
       expect(requestedUrls).toContain('https://lain.bgm.tv/r/400/pic/cover/l/11/22/a1.jpg');
       expect(requestedUrls).toContain('https://lain.bgm.tv/r/400/pic/crt/l/33/44/c1.jpg');
       expect(requestedUrls).toContain('https://lain.bgm.tv/r/400/pic/user/l/000/00/01.jpg');
+      // 本地离线图包相对路径直通拉取（同域不触发 taint）
+      expect(requestedUrls).toContain('covers/abc123def456.webp');
 
-      // 3 张成功加载的图片（avatar + anime-1 + char-1）必须全部绘制且全部释放 ObjectURL
-      expect(drawImageCalls).toHaveLength(3);
+      // 4 张成功加载的图片（avatar + anime-1 + anime-5(covers/) + char-1）必须全部绘制并全部释放 ObjectURL
+      expect(drawImageCalls).toHaveLength(4);
       const avatarCall = drawImageCalls.find((args) => args[7] === 124 && args[8] === 124);
       const charBadgeCall = drawImageCalls.find((args) => args[7] === 96 && args[8] === 96);
       expect(avatarCall).toBeDefined();
       expect(charBadgeCall).toBeDefined();
-      // 头像与本命角色徽章必须执行顶部对齐保头裁切（sy === 0）
+      // 头像与本命角色徽章必须强制执行顶部对齐保头裁切（sy === 0）
       expect(avatarCall?.[2]).toBe(0);
       expect(charBadgeCall?.[2]).toBe(0);
 
-      expect(createdUrls).toHaveLength(3);
+      expect(createdUrls).toHaveLength(4);
       expect(revokedUrls.sort()).toEqual(createdUrls.sort());
 
-      // 校验核心文案分区与溢出胶囊
+      // 校验核心文案分区、短评/备注外露、溢出胶囊与带版本号页脚水印
       expect(drawnTexts.some((t) => t.includes('宅龄 10 年'))).toBe(true);
+      expect(drawnTexts.some((t) => t.includes('神作级分镜与演出'))).toBe(true);
+      expect(drawnTexts.some((t) => t.includes('仅动画第一季'))).toBe(true);
       expect(drawnTexts.some((t) => t === '+3 部')).toBe(true);
       expect(drawnTexts.some((t) => t === '+3 位')).toBe(true);
       expect(
@@ -250,9 +269,108 @@ describe('renderBentoPosterToCanvas', () => {
           (t) =>
             t.includes('测试二次元主页') &&
             t.includes('2026-12-27') &&
-            t.includes('Made with AnimeBento'),
+            t.includes('Made with AnimeBento v'),
         ),
       ).toBe(true);
+    } finally {
+      URL.createObjectURL = origCreateObjectURL;
+      URL.revokeObjectURL = origRevokeObjectURL;
+      globalThis.Image = OrigImage;
+    }
+  });
+
+  it('rewrites lain.bgm.tv URLs with meta.imageProxyPrefix while keeping local covers/ paths intact, and falls back once on proxy failure', async () => {
+    const { ctx, drawImageCalls } = createMockCanvasContext();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx);
+
+    const createdUrls: string[] = [];
+    const revokedUrls: string[] = [];
+    const origCreateObjectURL = URL.createObjectURL;
+    const origRevokeObjectURL = URL.revokeObjectURL;
+
+    URL.createObjectURL = vi.fn(() => {
+      const u = `blob:proxy-mock-${createdUrls.length + 1}`;
+      createdUrls.push(u);
+      return u;
+    });
+    URL.revokeObjectURL = vi.fn((u: string) => {
+      revokedUrls.push(u);
+    });
+
+    const OrigImage = globalThis.Image;
+    class MockImage {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      naturalWidth = 400;
+      naturalHeight = 600;
+      width = 400;
+      height = 600;
+      set src(_value: string) {
+        queueMicrotask(() => {
+          this.onload?.();
+        });
+      }
+    }
+    globalThis.Image = MockImage as unknown as typeof Image;
+
+    try {
+      const data = createFallbackData();
+      data.meta.imageProxyPrefix = '/api/bgm-img';
+      data.profile.avatarUrl = 'https://lain.bgm.tv/pic/user/l/000/00/01.jpg';
+      data.catalog.anime = {
+        a1: {
+          id: 'a1',
+          kind: 'anime',
+          name: '反代成功番',
+          coverUrl: 'https://lain.bgm.tv/pic/cover/l/11/22/ok.jpg',
+        },
+        a2: {
+          id: 'a2',
+          kind: 'anime',
+          name: '反代回退番',
+          coverUrl: 'https://lain.bgm.tv/pic/cover/l/11/22/fallback.jpg',
+        },
+        a3: {
+          id: 'a3',
+          kind: 'anime',
+          name: '本地离线番',
+          coverUrl: 'covers/local001.webp',
+        },
+      };
+      data.animeTierWall.tiers[0].entries = [
+        { animeId: 'a1' },
+        { animeId: 'a2' },
+        { animeId: 'a3' },
+      ];
+      data.characterWall.sections[0].entries = [];
+
+      const requestedUrls: string[] = [];
+      const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        requestedUrls.push(url);
+        if (url === '/api/bgm-img/r/400/pic/cover/l/11/22/fallback.jpg') {
+          return new Response('not found', { status: 404 });
+        }
+        return new Response(new Blob(['ok'], { type: 'image/webp' }), { status: 200 });
+      }) as unknown as typeof fetch;
+
+      await renderBentoPosterToCanvas(data, {
+        fetchImpl,
+        imageTimeoutMs: 100,
+        exportDate: '2026-12-27',
+      });
+
+      expect(requestedUrls).toContain('/api/bgm-img/r/400/pic/user/l/000/00/01.jpg');
+      expect(requestedUrls).toContain('/api/bgm-img/r/400/pic/cover/l/11/22/ok.jpg');
+      expect(requestedUrls).toContain('/api/bgm-img/r/400/pic/cover/l/11/22/fallback.jpg');
+      // 代理失败后回退一次直连
+      expect(requestedUrls).toContain('https://lain.bgm.tv/r/400/pic/cover/l/11/22/fallback.jpg');
+      // 本地相对路径不经反代改写
+      expect(requestedUrls).toContain('covers/local001.webp');
+      expect(requestedUrls).not.toContain('/api/bgm-img/covers/local001.webp');
+
+      expect(drawImageCalls).toHaveLength(4);
+      expect(revokedUrls.sort()).toEqual(createdUrls.sort());
     } finally {
       URL.createObjectURL = origCreateObjectURL;
       URL.revokeObjectURL = origRevokeObjectURL;

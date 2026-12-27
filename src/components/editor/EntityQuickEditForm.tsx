@@ -1,10 +1,20 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Check, ChevronDown, ChevronUp, ImageOff, Plus, Save, X } from 'lucide-react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { Check, ChevronDown, ChevronUp, ImageOff, Loader2, Plus, Save, Sparkles, X } from 'lucide-react';
 import type { AnimeMediaFormat, CoverFitMode } from '../../types/schema';
 import { COMMON_ANIME_TAGS } from '../../data/defaults';
+import {
+  fetchCharacterSubjects,
+  matchCatalogAnimeBySubject,
+  searchBangumi,
+  type BangumiCharacterSubject,
+} from '../../services/bangumi';
 import { useAppStore } from '../../store/useAppStore';
 import { CoverImage } from '../common/CoverImage';
-import { BangumiSearchPicker, type BangumiSelectPayload } from './BangumiSearchPicker';
+import type { BangumiSelectPayload } from './BangumiSearchPicker';
+
+const LazyBangumiSearchPicker = lazy(() =>
+  import('./BangumiSearchPicker').then((m) => ({ default: m.BangumiSearchPicker })),
+);
 
 const MAX_TAGS = 20;
 const FEEDBACK_TIMEOUT_MS = 3000;
@@ -148,26 +158,55 @@ export function EntityQuickEditForm(props: EntityQuickEditFormProps) {
   const [sourceWork, setSourceWork] = useState(
     props.mode === 'character' ? (characterEntity?.sourceWork ?? '') : '',
   );
+  const [sourceAnimeId, setSourceAnimeId] = useState<string | undefined>(
+    props.mode === 'character' ? characterEntity?.sourceAnimeId : undefined,
+  );
   const [targetSectionId, setTargetSectionId] = useState(
     props.mode === 'character' ? props.currentSectionId : '',
   );
   const [comment, setComment] = useState(
     props.mode === 'character' ? (props.initialComment ?? '') : '',
   );
+  const [subjectCandidates, setSubjectCandidates] = useState<BangumiCharacterSubject[]>([]);
+  const [detectingSource, setDetectingSource] = useState(false);
+  const [detectError, setDetectError] = useState<string | null>(null);
+  const [detectFetched, setDetectFetched] = useState(false);
+  const [prevEntityId, setPrevEntityId] = useState(entityId);
+
+  if (entityId !== prevEntityId) {
+    setPrevEntityId(entityId);
+    setSubjectCandidates([]);
+    setDetectingSource(false);
+    setDetectError(null);
+    setDetectFetched(false);
+  }
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [savedFeedback, setSavedFeedback] = useState<string | null>(null);
   const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sourceAbortRef = useRef<AbortController | null>(null);
+  const isMountedRef = useRef(true);
 
-  // 卸载时清理 feedback 定时器
+  const abortSourceDetect = () => {
+    if (sourceAbortRef.current) {
+      sourceAbortRef.current.abort();
+      sourceAbortRef.current = null;
+    }
+  };
+
+  // 切换条目或卸载时清理定时器与在途出处检测请求
   useEffect(() => {
+    isMountedRef.current = true;
+    abortSourceDetect();
     return () => {
+      isMountedRef.current = false;
+      abortSourceDetect();
       if (feedbackTimerRef.current !== null) {
         clearTimeout(feedbackTimerRef.current);
         feedbackTimerRef.current = null;
       }
     };
-  }, []);
+  }, [entityId]);
 
   const showSavedFeedback = (message: string) => {
     if (feedbackTimerRef.current !== null) {
@@ -224,6 +263,13 @@ export function EntityQuickEditForm(props: EntityQuickEditFormProps) {
     setCoverUrl(payload.coverUrl);
     if (payload.bangumiId !== undefined) {
       setBangumiId(payload.bangumiId);
+      if (props.mode === 'character') {
+        abortSourceDetect();
+        setSubjectCandidates([]);
+        setDetectError(null);
+        setDetectFetched(false);
+        setDetectingSource(false);
+      }
     }
     if (!originalName.trim() && payload.originalName) {
       setOriginalName(payload.originalName);
@@ -235,6 +281,55 @@ export function EntityQuickEditForm(props: EntityQuickEditFormProps) {
       setName(payload.name);
     }
     setShowCoverPicker(false);
+  };
+
+  const handleDetectSource = () => {
+    if (props.mode !== 'character') return;
+    const trimmedName = name.trim();
+    if ((!bangumiId || bangumiId <= 0) && !trimmedName) return;
+    abortSourceDetect();
+    const controller = new AbortController();
+    sourceAbortRef.current = controller;
+    setDetectingSource(true);
+    setDetectError(null);
+
+    void (async () => {
+      try {
+        let resolvedId = bangumiId && bangumiId > 0 ? bangumiId : undefined;
+        if (!resolvedId) {
+          const hits = await searchBangumi('character', trimmedName, controller.signal);
+          if (controller.signal.aborted || !isMountedRef.current) return;
+          resolvedId = hits[0]?.bangumiId;
+          if (resolvedId && resolvedId > 0) setBangumiId(resolvedId);
+        }
+        if (!resolvedId) {
+          if (sourceAbortRef.current === controller) sourceAbortRef.current = null;
+          setSubjectCandidates([]);
+          setDetectFetched(true);
+          setDetectingSource(false);
+          return;
+        }
+        const subjects = await fetchCharacterSubjects(resolvedId, controller.signal);
+        if (controller.signal.aborted || !isMountedRef.current) return;
+        if (sourceAbortRef.current === controller) sourceAbortRef.current = null;
+        setSubjectCandidates(subjects.slice(0, 6));
+        setDetectFetched(true);
+        setDetectingSource(false);
+      } catch (err) {
+        if (
+          controller.signal.aborted ||
+          !isMountedRef.current ||
+          (err instanceof Error && err.name === 'AbortError')
+        ) {
+          return;
+        }
+        if (sourceAbortRef.current === controller) sourceAbortRef.current = null;
+        setSubjectCandidates([]);
+        setDetectFetched(true);
+        setDetectingSource(false);
+        setDetectError(err instanceof Error ? err.message : '检测出处失败');
+      }
+    })();
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -352,6 +447,7 @@ export function EntityQuickEditForm(props: EntityQuickEditFormProps) {
       name: trimmedName,
       originalName: trimmedOriginalName || undefined,
       sourceWork: trimmedSourceWork || undefined,
+      sourceAnimeId: trimmedSourceWork ? sourceAnimeId : undefined,
       year: parsedYear,
       coverUrl: trimmedCoverUrl || undefined,
       bangumiId,
@@ -507,12 +603,20 @@ export function EntityQuickEditForm(props: EntityQuickEditFormProps) {
       </div>
 
       {showCoverPicker && (
-        <BangumiSearchPicker
-          kind={props.mode === 'anime' ? 'anime' : 'character'}
-          initialKeyword={name}
-          currentCoverUrl={coverUrl}
-          onSelect={handleCoverSelect}
-        />
+        <Suspense
+          fallback={
+            <div className="py-4 text-center text-xs" style={{ color: 'var(--text-secondary)' }}>
+              加载封面选择器...
+            </div>
+          }
+        >
+          <LazyBangumiSearchPicker
+            kind={props.mode === 'anime' ? 'anime' : 'character'}
+            initialKeyword={name}
+            currentCoverUrl={coverUrl}
+            onSelect={handleCoverSelect}
+          />
+        </Suspense>
       )}
 
       {/* 基础字段 */}
@@ -646,19 +750,38 @@ export function EntityQuickEditForm(props: EntityQuickEditFormProps) {
           </>
         ) : (
           <>
-            <label className="space-y-1">
-              <span className="text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                出处作品
-              </span>
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                  出处作品
+                </span>
+                <button
+                  type="button"
+                  onClick={handleDetectSource}
+                  disabled={detectingSource || ((!bangumiId || bangumiId <= 0) && !name.trim())}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-45"
+                  style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}
+                >
+                  {detectingSource ? (
+                    <Loader2 className="h-2.5 w-2.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+                  )}
+                  <span>{detectingSource ? '检测中...' : '检测出处作品'}</span>
+                </button>
+              </div>
               <input
                 type="text"
                 value={sourceWork}
-                onChange={(event) => setSourceWork(event.target.value)}
+                onChange={(event) => {
+                  setSourceWork(event.target.value);
+                  setSourceAnimeId(undefined);
+                }}
                 aria-label="出处作品"
                 placeholder="如：葬送的芙莉莲"
                 className={inputClassName}
               />
-            </label>
+            </div>
 
             <label className="space-y-1">
               <span className="text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
@@ -675,6 +798,56 @@ export function EntityQuickEditForm(props: EntityQuickEditFormProps) {
                 className={inputClassName}
               />
             </label>
+
+            {(detectError || detectFetched) && (
+              <div className="space-y-1.5 sm:col-span-2">
+                {detectError ? (
+                  <p className="text-[11px] text-rose-500">{detectError}</p>
+                ) : subjectCandidates.length === 0 ? (
+                  <p className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                    未检测到关联出处作品
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="出处作品候选">
+                    {subjectCandidates.map((sub) => {
+                      const matchedId = matchCatalogAnimeBySubject(data.catalog.anime, sub);
+                      const typeLabel =
+                        sub.type === 2
+                          ? '动画'
+                          : sub.type === 4
+                            ? '游戏'
+                            : sub.type === 1
+                              ? '书籍'
+                              : '其他';
+                      const active = sourceWork.trim() === sub.name;
+                      return (
+                        <button
+                          key={sub.bangumiId}
+                          type="button"
+                          onClick={() => {
+                            setSourceWork(sub.name);
+                            setSourceAnimeId(matchedId);
+                          }}
+                          title={matchedId ? '命中站内番剧库，保存时将自动关联' : undefined}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-all"
+                          style={{
+                            borderColor: active ? 'var(--accent)' : 'var(--border-subtle)',
+                            backgroundColor: active ? 'var(--accent)' : 'transparent',
+                            color: active ? '#ffffff' : 'var(--text-primary)',
+                          }}
+                        >
+                          <span className="opacity-70">
+                            {sub.staff ? `${typeLabel}·${sub.staff}` : typeLabel}
+                          </span>
+                          <span>{sub.name}</span>
+                          {matchedId && <span className="opacity-80">✓</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
 
             <label className="space-y-1 sm:col-span-2">
               <span className="text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>

@@ -67,6 +67,14 @@ const MEDIA_FORMAT_ORDER: readonly AnimeMediaFormat[] = [
 
 const MIN_TAG_FILTER_COUNT = 5;
 
+type TierSortBy = 'default' | 'year-desc' | 'year-asc' | 'name-asc';
+
+function getValidYear(anime?: AnimeEntity): number | undefined {
+  return typeof anime?.year === 'number' && Number.isFinite(anime.year) && anime.year > 0
+    ? anime.year
+    : undefined;
+}
+
 const tierCollisionDetection: CollisionDetection = (args) => {
   const pointerHits = pointerWithin(args);
   if (pointerHits.length > 0) return pointerHits;
@@ -142,6 +150,7 @@ function SortableAnimePosterCard({
   anime,
   canDrag,
   isEditMode,
+  showYear,
   showWatchingBadge,
   watchingBadgeText,
   tiers,
@@ -154,6 +163,7 @@ function SortableAnimePosterCard({
   anime: AnimeEntity | undefined;
   canDrag: boolean;
   isEditMode: boolean;
+  showYear: boolean;
   showWatchingBadge: boolean;
   watchingBadgeText: string;
   tiers: AnimeTierGroup[];
@@ -176,6 +186,8 @@ function SortableAnimePosterCard({
 
   const name = anime?.name ?? entry.animeId;
   const cornerBadge = anime?.customBadge?.trim() || anime?.mediaFormat;
+  const reviewText = entry.review?.trim() ?? '';
+  const year = showYear ? getValidYear(anime) : undefined;
 
   const dragStyle = canDrag
     ? {
@@ -236,7 +248,16 @@ function SortableAnimePosterCard({
             </span>
           )}
 
-          {entry.review && (
+          {year !== undefined && (
+            <span
+              data-badge="year"
+              className="pointer-events-none absolute bottom-1.5 left-1.5 rounded-md bg-slate-900/72 px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums shadow-sm"
+            >
+              {year}
+            </span>
+          )}
+
+          {reviewText && (
             <span
               className="absolute right-1.5 bottom-1.5 flex h-6 w-6 items-center justify-center rounded-full text-white shadow-sm"
               style={{ backgroundColor: 'var(--accent)' }}
@@ -260,6 +281,16 @@ function SortableAnimePosterCard({
               style={{ color: 'var(--text-secondary)' }}
             >
               {entry.remark}
+            </div>
+          )}
+          {reviewText && (
+            <div
+              data-review-excerpt=""
+              title={reviewText}
+              className="line-clamp-1 text-[10px] leading-snug"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              {reviewText}
             </div>
           )}
         </div>
@@ -330,6 +361,7 @@ function SortableAnimeCompactPill({
   anime,
   canDrag,
   isEditMode,
+  showYear,
   showWatchingBadge,
   watchingBadgeText,
   tiers,
@@ -343,6 +375,7 @@ function SortableAnimeCompactPill({
   anime: AnimeEntity | undefined;
   canDrag: boolean;
   isEditMode: boolean;
+  showYear: boolean;
   showWatchingBadge: boolean;
   watchingBadgeText: string;
   tiers: AnimeTierGroup[];
@@ -365,6 +398,8 @@ function SortableAnimeCompactPill({
 
   const name = anime?.name ?? entry.animeId;
   const cornerBadge = anime?.customBadge?.trim() || anime?.mediaFormat;
+  const reviewText = entry.review?.trim() ?? '';
+  const year = showYear ? getValidYear(anime) : undefined;
 
   const dragStyle = canDrag
     ? {
@@ -428,6 +463,15 @@ function SortableAnimeCompactPill({
           </span>
         )}
         <span className="truncate font-semibold">{name}</span>
+        {year !== undefined && (
+          <span
+            data-badge="year"
+            className="shrink-0 text-[10px] tabular-nums"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            {year}
+          </span>
+        )}
         {cornerBadge && (
           <span
             data-badge="format"
@@ -445,12 +489,22 @@ function SortableAnimeCompactPill({
             ({entry.remark})
           </span>
         )}
-        {entry.review && (
-          <MessageSquareText
-            className="h-3 w-3 shrink-0"
-            style={{ color: 'var(--accent)' }}
-            aria-label="含评价"
-          />
+        {reviewText && (
+          <>
+            <MessageSquareText
+              className="h-3 w-3 shrink-0"
+              style={{ color: 'var(--accent)' }}
+              aria-label="含评价"
+            />
+            <span
+              data-review-excerpt=""
+              title={reviewText}
+              className="max-w-44 truncate text-[10px]"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              {reviewText}
+            </span>
+          </>
         )}
       </button>
 
@@ -555,6 +609,9 @@ export function AnimeTierWallCard({
   const [tagFilter, setTagFilter] = useState<'ALL' | string>('ALL');
   const [formatFilter, setFormatFilter] = useState<'ALL' | AnimeMediaFormat>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [onlyWithReview, setOnlyWithReview] = useState(false);
+  const [showYear, setShowYear] = useState(false);
+  const [sortBy, setSortBy] = useState<TierSortBy>('default');
   const [collapsedTiers, setCollapsedTiers] = useState<Record<string, boolean>>({});
   const [selected, setSelected] = useState<SelectedAnimeState | null>(null);
   const [editingInModal, setEditingInModal] = useState(false);
@@ -698,8 +755,11 @@ export function AnimeTierWallCard({
     const result: Record<string, AnimeTierEntry[]> = {};
 
     for (const tier of animeTierWall.tiers) {
-      result[tier.id] = tier.entries.filter((entry) => {
+      const matched = tier.entries.filter((entry) => {
         const anime = catalog.anime[entry.animeId];
+        if (onlyWithReview && !entry.review?.trim()) {
+          return false;
+        }
         if (effectiveFormatFilter !== 'ALL' && anime?.mediaFormat !== effectiveFormatFilter) {
           return false;
         }
@@ -725,10 +785,39 @@ export function AnimeTierWallCard({
         }
         return true;
       });
+
+      if (sortBy === 'default') {
+        result[tier.id] = matched;
+      } else {
+        result[tier.id] = [...matched].sort((a, b) => {
+          const animeA = catalog.anime[a.animeId];
+          const animeB = catalog.anime[b.animeId];
+          if (sortBy === 'name-asc') {
+            return (animeA?.name ?? a.animeId).localeCompare(
+              animeB?.name ?? b.animeId,
+              'zh-Hans-CN',
+            );
+          }
+          const yearA = getValidYear(animeA);
+          const yearB = getValidYear(animeB);
+          if (yearA === undefined && yearB === undefined) return 0;
+          if (yearA === undefined) return 1;
+          if (yearB === undefined) return -1;
+          return sortBy === 'year-desc' ? yearB - yearA : yearA - yearB;
+        });
+      }
     }
 
     return result;
-  }, [animeTierWall.tiers, catalog.anime, effectiveFormatFilter, effectiveTagFilter, trimmedQuery]);
+  }, [
+    animeTierWall.tiers,
+    catalog.anime,
+    effectiveFormatFilter,
+    effectiveTagFilter,
+    onlyWithReview,
+    sortBy,
+    trimmedQuery,
+  ]);
 
   const totalCount = useMemo(
     () => animeTierWall.tiers.reduce((sum, tier) => sum + tier.entries.length, 0),
@@ -767,15 +856,18 @@ export function AnimeTierWallCard({
     Boolean(trimmedQuery) ||
     effectiveTierFilter !== 'ALL' ||
     effectiveTagFilter !== 'ALL' ||
-    effectiveFormatFilter !== 'ALL';
+    effectiveFormatFilter !== 'ALL' ||
+    onlyWithReview;
 
-  const canDrag = isEditMode && !hasActiveFilter;
+  const isSorted = sortBy !== 'default';
+  const canDrag = isEditMode && !hasActiveFilter && !isSorted;
 
   const clearAllFilters = () => {
     setTierFilter('ALL');
     setTagFilter('ALL');
     setFormatFilter('ALL');
     setSearchQuery('');
+    setOnlyWithReview(false);
   };
 
   const handleDragStart = (event: DragStartEvent) => {
@@ -1051,6 +1143,7 @@ export function AnimeTierWallCard({
                             anime={anime}
                             canDrag={canDrag}
                             isEditMode={isEditMode}
+                            showYear={showYear}
                             showWatchingBadge={showWatchingBadge}
                             watchingBadgeText={watchingBadgeText}
                             tiers={animeTierWall.tiers}
@@ -1080,6 +1173,7 @@ export function AnimeTierWallCard({
                             anime={anime}
                             canDrag={canDrag}
                             isEditMode={isEditMode}
+                            showYear={showYear}
                             showWatchingBadge={showWatchingBadge}
                             watchingBadgeText={watchingBadgeText}
                             tiers={animeTierWall.tiers}
@@ -1290,6 +1384,55 @@ export function AnimeTierWallCard({
         </div>
       </div>
 
+      {/* 视图偏好与分级内排序（纯瞬时态） */}
+      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+        <button
+          type="button"
+          onClick={() => setOnlyWithReview((v) => !v)}
+          aria-pressed={onlyWithReview}
+          className="cursor-pointer rounded-full border px-2.5 py-1 font-semibold transition-all"
+          style={{
+            borderColor: onlyWithReview ? 'var(--accent)' : 'var(--border-subtle)',
+            backgroundColor: onlyWithReview ? 'var(--accent)' : 'transparent',
+            color: onlyWithReview ? '#ffffff' : 'var(--text-secondary)',
+          }}
+        >
+          只看有短评
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowYear((v) => !v)}
+          aria-pressed={showYear}
+          className="cursor-pointer rounded-full border px-2.5 py-1 font-semibold transition-all"
+          style={{
+            borderColor: showYear ? 'var(--accent)' : 'var(--border-subtle)',
+            backgroundColor: showYear ? 'var(--accent)' : 'transparent',
+            color: showYear ? '#ffffff' : 'var(--text-secondary)',
+          }}
+        >
+          显示年份
+        </button>
+        <label className="inline-flex items-center gap-1.5" style={{ color: 'var(--text-secondary)' }}>
+          <span className="font-semibold">排序：</span>
+          <select
+            value={sortBy}
+            onChange={(event) => setSortBy(event.target.value as TierSortBy)}
+            aria-label="分级内排序"
+            className="cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium outline-none focus:border-[var(--accent)]"
+            style={{
+              borderColor: 'var(--border-subtle)',
+              backgroundColor: 'var(--bg-surface-hover)',
+              color: 'var(--text-primary)',
+            }}
+          >
+            <option value="default">默认手动</option>
+            <option value="year-desc">年份新→旧</option>
+            <option value="year-asc">年份旧→新</option>
+            <option value="name-asc">名称 A-Z</option>
+          </select>
+        </label>
+      </div>
+
       {/* 题材标签筛选胶囊条（编辑态零标签时显示冷启动引导条） */}
       {tagStats.length > 0 ? (
         <div
@@ -1413,8 +1556,8 @@ export function AnimeTierWallCard({
         </div>
       )}
 
-      {/* 编辑态筛选时提示清空筛选以开启拖拽排序 */}
-      {isEditMode && hasActiveFilter && (
+      {/* 编辑态筛选或排序时提示恢复后可拖拽排序 */}
+      {isEditMode && (hasActiveFilter || isSorted) && (
         <div
           role="status"
           data-testid="tier-dnd-filter-hint"
@@ -1425,15 +1568,35 @@ export function AnimeTierWallCard({
             color: 'var(--text-secondary)',
           }}
         >
-          <span>清空筛选后可拖拽排序</span>
-          <button
-            type="button"
-            onClick={clearAllFilters}
-            className="cursor-pointer font-semibold hover:underline"
-            style={{ color: 'var(--accent)' }}
-          >
-            清空筛选
-          </button>
+          <span>
+            {isSorted && hasActiveFilter
+              ? '切回默认排序并清空筛选后可拖拽排序'
+              : isSorted
+                ? '切回默认排序后可拖拽排序'
+                : '清空筛选后可拖拽排序'}
+          </span>
+          <div className="flex items-center gap-3">
+            {isSorted && (
+              <button
+                type="button"
+                onClick={() => setSortBy('default')}
+                className="cursor-pointer font-semibold hover:underline"
+                style={{ color: 'var(--accent)' }}
+              >
+                恢复默认排序
+              </button>
+            )}
+            {hasActiveFilter && (
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="cursor-pointer font-semibold hover:underline"
+                style={{ color: 'var(--accent)' }}
+              >
+                清空筛选
+              </button>
+            )}
+          </div>
         </div>
       )}
 

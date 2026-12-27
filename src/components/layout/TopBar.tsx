@@ -57,7 +57,7 @@ export function TopBar({
 
   return (
     <>
-      <header className="sticky top-0 z-30 w-full px-3 pt-3 sm:px-6">
+      <header className="w-full px-3 pt-3 sm:px-6">
         <div className="mx-auto flex max-w-6xl flex-col gap-2">
           <div className="bento-surface flex items-center justify-between gap-3 px-4 py-3 shadow-sm sm:px-5">
             <div className="flex min-w-0 items-center gap-2.5">

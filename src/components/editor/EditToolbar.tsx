@@ -26,7 +26,7 @@ export function EditToolbar({
     <div
       role="toolbar"
       aria-label="DIY 编辑工具条"
-      className="bento-surface sticky top-[76px] z-20 flex flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 shadow-md sm:top-[86px]"
+      className="bento-surface sticky top-3 z-20 flex flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 shadow-md"
       style={{
         borderColor: 'var(--accent)',
         color: 'var(--text-primary)',
