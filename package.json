@@ -1,7 +1,7 @@
 {
   "name": "animebento",
   "private": true,
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Pure-static, JSON-driven ACGN/anime personal Bento homepage & tier ranker",
   "license": "LicenseRef-MITNC-1.0",
   "repository": {
