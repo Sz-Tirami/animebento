@@ -496,7 +496,7 @@ describe('GuestbookCard & GuestbookConfigModal (M14)', () => {
     await expect(uploadWalineImage(nonImage)).rejects.toThrow(/有效的图片文件/);
   });
 
-  it('compresses >128KB PNG images via Canvas down to <=512KB DataURL in uploadWalineImage', async () => {
+  it('compresses >128KB PNG images via progressive Canvas steps down to <=48KB DataURL', async () => {
     const originalImage = globalThis.Image;
     class MockImage {
       naturalWidth = 1600;
@@ -511,8 +511,13 @@ describe('GuestbookCard & GuestbookConfigModal (M14)', () => {
     }
     vi.stubGlobal('Image', MockImage);
 
-    const webpPayload = 'A'.repeat(200_000);
-    const toDataURLMock = vi.fn(() => `data:image/webp;base64,${webpPayload}`);
+    // 模拟首档超过 48KB，第二档自动降档压缩至 <=48KB
+    let calls = 0;
+    const toDataURLMock = vi.fn(() => {
+      calls += 1;
+      const payload = 'A'.repeat(calls === 1 ? 60_000 : 32_000);
+      return `data:image/webp;base64,${payload}`;
+    });
     const drawImageMock = vi.fn();
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
       drawImage: drawImageMock,
@@ -526,14 +531,14 @@ describe('GuestbookCard & GuestbookConfigModal (M14)', () => {
 
       expect(result.startsWith('data:image/webp;base64,')).toBe(true);
       expect(result.length).toBeLessThanOrEqual(WALINE_MAX_DATAURL_BYTES);
-      expect(drawImageMock).toHaveBeenCalledTimes(1);
+      expect(drawImageMock).toHaveBeenCalledTimes(2);
     } finally {
       vi.stubGlobal('Image', originalImage);
     }
   });
 
-  it('passes small GIF files through directly to preserve animation', async () => {
-    const gifBytes = new Uint8Array(200 * 1024);
+  it('passes small GIF files (<=34KB) through directly to preserve animation', async () => {
+    const gifBytes = new Uint8Array(24 * 1024);
     gifBytes[0] = 0x47;
     gifBytes[1] = 0x49;
     gifBytes[2] = 0x46;

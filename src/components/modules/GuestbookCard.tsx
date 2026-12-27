@@ -28,13 +28,17 @@ const TWIKOO_SCRIPT_ATTR = 'data-animebento-twikoo-script';
 const GISCUS_SCRIPT_ATTR = 'data-animebento-giscus-script';
 
 export const WALINE_MAX_RAW_IMAGE_BYTES = 5 * 1024 * 1024;
-export const WALINE_MAX_DATAURL_BYTES = 512 * 1024;
-export const WALINE_GIF_PASSTHROUGH_BYTES = 380 * 1024;
+/** 兼顾 MySQL / TiDB wl_Comment.comment 默认 TEXT 列 64KB 硬上限，预留 ~16KB 正文与 HTML 余量 */
+export const WALINE_MAX_DATAURL_BYTES = 48 * 1024;
+/** 34KB 原始 GIF 转 Base64 后约 45KB，<= 48KB 时直通保留动图帧 */
+export const WALINE_GIF_PASSTHROUGH_BYTES = 34 * 1024;
 
 const WALINE_COMPRESS_STEPS: ReadonlyArray<{ maxWidth: number; quality: number }> = [
-  { maxWidth: 1200, quality: 0.82 },
-  { maxWidth: 960, quality: 0.72 },
-  { maxWidth: 720, quality: 0.6 },
+  { maxWidth: 800, quality: 0.75 },
+  { maxWidth: 640, quality: 0.65 },
+  { maxWidth: 520, quality: 0.55 },
+  { maxWidth: 400, quality: 0.45 },
+  { maxWidth: 320, quality: 0.35 },
 ];
 
 function readFileAsDataUrl(file: File): Promise<string> {
@@ -61,9 +65,9 @@ function measureUtf8Bytes(value: string): number {
 
 /**
  * Waline 自定义图片上传器：
- * - 绕过 @waline/client 默认 128KB Base64 硬限制；
+ * - 绕过 @waline/client 默认 128KB Base64 硬限制，同时适配 MySQL/TiDB TEXT 列 64KB 存储上限；
  * - 允许最大 5MB 原图上传（拦截非图片与 SVG）；
- * - 小体积 GIF（<= 380KB）直通保留动图帧；其余图片渐进压缩为 WebP/JPEG 至 <= 512KB DataURL。
+ * - 小体积 GIF（<= 34KB）直通保留动图帧；其余图片渐进压缩为 WebP/JPEG 至 <= 48KB DataURL。
  */
 export async function uploadWalineImage(file: File): Promise<string> {
   if (!file || typeof file.type !== 'string' || !file.type.startsWith('image/')) {
@@ -98,7 +102,7 @@ export async function uploadWalineImage(file: File): Promise<string> {
     }
   }
 
-  throw new Error('图片压缩后仍超过 512KB 上限，请裁剪或换用较小图片');
+  throw new Error('图片压缩后仍超过 48KB 评论库存储上限，请裁剪或换用较小图片');
 }
 
 const PROVIDER_LABELS: Record<GuestbookProvider, string> = {
