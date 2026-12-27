@@ -240,7 +240,7 @@ describe('migrateLegacyInitialData', () => {
       expect(isAnimeBentoData(parsed), `${label} should satisfy isAnimeBentoData`).toBe(true);
       const normalized = normalizeAnimeBentoData(parsed);
       expect(normalized.schemaVersion).toBe(2);
-      expect(serializeAnimeBentoData(normalized)).toBe(rawText);
+      expect(serializeAnimeBentoData(normalized)).toBe(rawText.replace(/\r\n/g, '\n'));
       const animeCount = Object.keys(normalized.catalog.anime).length;
       expect(animeCount).toBeGreaterThanOrEqual(6);
       expect(animeCount).toBeLessThanOrEqual(8);

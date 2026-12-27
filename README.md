@@ -3,13 +3,13 @@
 **简体中文** | [English](./README.en.md)
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-blue.svg)](./LICENSE)
-[![Version: v1.3.0](https://img.shields.io/badge/Version-v1.3.0-6366f1.svg)](https://github.com/Sz-Tirami/animebento/releases/tag/v1.3.0)
+[![Version: v1.3.1](https://img.shields.io/badge/Version-v1.3.1-6366f1.svg)](https://github.com/Sz-Tirami/animebento/releases/tag/v1.3.1)
 [![Deploy with Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?logo=vercel&logoColor=white)](https://vercel.com/new)
 [![Deploy to Cloudflare Pages](https://img.shields.io/badge/Deploy-Cloudflare%20Pages-F38020?logo=cloudflarepages&logoColor=white)](https://dash.cloudflare.com/?to=/:account/pages)
 
 AnimeBento 是一个纯静态、数据驱动的二次元个人痛板与番剧/角色档案站。所有内容都存储在单一的 [`public/data.json`](./public/data.json) 中，无需后端服务器或数据库，Fork 后即可在 GitHub Pages、Cloudflare Pages 或 Vercel 一键上线并长期维护自己的个人动漫主页。
 
-> 当前版本：**v1.3.0**（数据结构契约：`schemaVersion: 2`，v1.3 增量规范见 [`docs/DATA_CONTRACT_v1.3.md`](./docs/DATA_CONTRACT_v1.3.md)；打开旧版 `schemaVersion: 1` 的 `data.json`、v1.2 `data.json` 或浏览器 `draft:v1` 草稿即自动无损升级兼容，无需手动迁移）
+> 当前版本：**v1.3.1**（数据结构契约：`schemaVersion: 2`，v1.3 增量规范见 [`docs/DATA_CONTRACT_v1.3.md`](./docs/DATA_CONTRACT_v1.3.md)；打开旧版 `schemaVersion: 1` 的 `data.json`、v1.2 `data.json` 或浏览器 `draft:v1` 草稿即自动无损升级兼容，无需手动迁移）
 
 ---
 
