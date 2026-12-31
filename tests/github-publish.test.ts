@@ -8,7 +8,23 @@ import {
   validateRepoSlug,
 } from '../src/services/githubPublish';
 
+const BASE_PARAMS = {
+  repo: 'owner/animebento',
+  branch: 'main',
+  filePath: 'public/data.json',
+  token: 'github_pat_test_token',
+  jsonContent: '{"schemaVersion":2}\n',
+};
+
+function jsonResponse(body: unknown, status = 200, headers: Record<string, string> = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...headers },
+  });
+}
+
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -80,15 +96,10 @@ describe('publishDataToGitHub', () => {
   it('fetches existing sha via GET and submits UTF-8 base64 content via PUT', async () => {
     const fetchMock = vi
       .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(jsonResponse({ type: 'file', sha: 'abc123sha' }, 200))
       .mockResolvedValueOnce(
-        new Response(JSON.stringify({ sha: 'abc123sha' }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      )
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
+        jsonResponse(
+          {
             content: {
               sha: 'def456sha',
               html_url: 'https://github.com/alice/anime-bento/blob/main/public/data.json',
@@ -96,11 +107,8 @@ describe('publishDataToGitHub', () => {
             commit: {
               html_url: 'https://github.com/alice/anime-bento/commit/999',
             },
-          }),
-          {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
           },
+          200,
         ),
       );
 
@@ -145,12 +153,12 @@ describe('publishDataToGitHub', () => {
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(new Response(null, { status: 404 }))
       .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
+        jsonResponse(
+          {
             content: { sha: 'newsha1' },
             commit: { html_url: 'https://github.com/alice/anime-bento/commit/new' },
-          }),
-          { status: 201, headers: { 'Content-Type': 'application/json' } },
+          },
+          201,
         ),
       );
 
@@ -217,5 +225,103 @@ describe('publishDataToGitHub', () => {
     }
     expect(put404Error).toMatch(/404|未找到/);
     expect(put404Error).not.toContain(secretToken);
+  });
+
+  it('rejects non-file targets on GET (symlink/submodule/directory)', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      jsonResponse({ type: 'symlink', sha: 'sha-sym' }, 200),
+    );
+    await expect(publishDataToGitHub(BASE_PARAMS)).rejects.toThrow('不是普通文件');
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(jsonResponse([], 200));
+    await expect(publishDataToGitHub(BASE_PARAMS)).rejects.toThrow('是一个目录');
+  });
+
+  it('distinguishes 403 too_large with clear 1MB limit guidance', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(jsonResponse({ type: 'file', sha: 'sha-old' }, 200))
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            message: 'This request was rejected because the file is too large',
+            errors: [{ code: 'too_large', field: 'data' }],
+          },
+          403,
+        ),
+      );
+
+    await expect(publishDataToGitHub(BASE_PARAMS)).rejects.toThrow('1MB 限制');
+  });
+
+  it('distinguishes 403/429 rate limits and surfaces reset hint', async () => {
+    const resetUnix = String(Math.floor(Date.now() / 1000) + 120);
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      jsonResponse(
+        { message: 'API rate limit exceeded' },
+        403,
+        { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': resetUnix },
+      ),
+    );
+    await expect(publishDataToGitHub(BASE_PARAMS)).rejects.toThrow(/触发限流.*预计重置时间/);
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      jsonResponse(
+        { message: 'Too many requests' },
+        429,
+        { 'retry-after': '45' },
+      ),
+    );
+    await expect(publishDataToGitHub(BASE_PARAMS)).rejects.toThrow(/触发限流.*45 秒/);
+  });
+
+  it('surfaces detailed 422 validation errors from GitHub response body', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(jsonResponse({ type: 'file', sha: 'sha-old' }, 200))
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            message: 'Invalid request',
+            errors: [{ field: 'sha', code: 'missing', message: 'sha was not supplied' }],
+          },
+          422,
+        ),
+      );
+
+    await expect(publishDataToGitHub(BASE_PARAMS)).rejects.toThrow(/422.*Invalid request.*sha/);
+  });
+
+  it('times out hanging requests after 20s with a distinct timeout message', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      (_url, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('The operation was aborted.', 'AbortError'));
+          });
+        }),
+    );
+
+    const promise = publishDataToGitHub(BASE_PARAMS);
+    const assertion = expect(promise).rejects.toThrow('超时（超过 20 秒）');
+    await vi.advanceTimersByTimeAsync(20_000);
+    await assertion;
+  });
+
+  it('respects external AbortSignal without misreporting it as a timeout', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      (_url, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('User cancelled', 'AbortError'));
+          });
+        }),
+    );
+
+    const controller = new AbortController();
+    const promise = publishDataToGitHub({ ...BASE_PARAMS, signal: controller.signal });
+    controller.abort();
+
+    await expect(promise).rejects.not.toThrow('超时');
+    await expect(promise).rejects.toThrow();
   });
 });

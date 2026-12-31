@@ -3,12 +3,15 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 
+const __filename = fileURLToPath(import.meta.url);
 const LAIN_BGM_PIC_RE = /^https?:\/\/lain\.bgm\.tv\/(?:r\/\d+\/)?pic\/([^?#\\]+)$/i;
 const ALLOWED_IMAGE_CONTENT_TYPE_RE = /^image\/(jpeg|jpg|png|webp|gif|avif)(?:\s*;|$)/i;
 const MAX_CONCURRENCY = 4;
 const REQUEST_TIMEOUT_MS = 10_000;
-const ALLOWED_EXTS = ['webp', 'jpg', 'png'];
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+export const ALLOWED_EXTS = ['webp', 'jpg', 'png', 'gif', 'avif'];
 
 function parseArgs(argv) {
   const opts = {
@@ -63,19 +66,23 @@ function hashUrl(url) {
   return crypto.createHash('sha1').update(url).digest('hex').slice(0, 12);
 }
 
-function extFromContentType(contentType) {
+export function extFromContentType(contentType) {
   const lower = String(contentType || '').split(';')[0].trim().toLowerCase();
   if (lower === 'image/webp') return 'webp';
   if (lower === 'image/png') return 'png';
+  if (lower === 'image/gif') return 'gif';
+  if (lower === 'image/avif') return 'avif';
   if (lower === 'image/jpeg' || lower === 'image/jpg') return 'jpg';
   return null;
 }
 
-function extFromUrl(url) {
+export function extFromUrl(url) {
   try {
     const pathname = new globalThis.URL(url).pathname.toLowerCase();
     if (pathname.endsWith('.webp')) return 'webp';
     if (pathname.endsWith('.png')) return 'png';
+    if (pathname.endsWith('.gif')) return 'gif';
+    if (pathname.endsWith('.avif')) return 'avif';
     if (pathname.endsWith('.jpeg') || pathname.endsWith('.jpg')) return 'jpg';
   } catch {
     // ignore invalid URL
@@ -83,7 +90,18 @@ function extFromUrl(url) {
   return 'jpg';
 }
 
-function collectTargets(data, width) {
+export function resolvePublicPrefix(outDir, baseDir = process.cwd()) {
+  const publicDir = path.resolve(baseDir, 'public');
+  const resolvedOutDir = path.resolve(baseDir, outDir);
+  const rel = path.relative(publicDir, resolvedOutDir);
+  if (rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
+    throw new Error(`--out-dir 必须位于 public/ 目录内，当前值超出 public/: ${outDir}`);
+  }
+  if (!rel) return '';
+  return rel.split(path.sep).filter(Boolean).join('/');
+}
+
+export function collectTargets(data, width) {
   const refs = [];
   const pushRef = (obj, key) => {
     if (!obj || typeof obj !== 'object') return;
@@ -97,6 +115,10 @@ function collectTargets(data, width) {
     pushRef(data.profile, 'avatarUrl');
   }
 
+  if (data?.theme?.backgroundType === 'image') {
+    pushRef(data.theme, 'backgroundValue');
+  }
+
   if (data?.catalog?.anime && typeof data.catalog.anime === 'object') {
     for (const item of Object.values(data.catalog.anime)) {
       pushRef(item, 'coverUrl');
@@ -105,6 +127,12 @@ function collectTargets(data, width) {
 
   if (data?.catalog?.characters && typeof data.catalog.characters === 'object') {
     for (const item of Object.values(data.catalog.characters)) {
+      pushRef(item, 'coverUrl');
+    }
+  }
+
+  if (data?.catalog?.voiceActors && typeof data.catalog.voiceActors === 'object') {
+    for (const item of Object.values(data.catalog.voiceActors)) {
       pushRef(item, 'coverUrl');
     }
   }
@@ -138,7 +166,52 @@ async function findExistingFile(outDir, hash) {
   return null;
 }
 
-async function downloadCover(url, hash, outDir) {
+async function readResponseBytesWithLimit(res, maxBytes) {
+  const contentLengthHeader = res.headers.get('content-length');
+  if (contentLengthHeader) {
+    const declaredLength = Number(contentLengthHeader);
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+      void res.body?.cancel();
+      throw new Error(`图片体积超过上限（${Math.round(maxBytes / (1024 * 1024))}MB）`);
+    }
+  }
+
+  if (res.body && typeof res.body.getReader === 'function') {
+    const reader = res.body.getReader();
+    const chunks = [];
+    let total = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value) continue;
+        total += value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel();
+          throw new Error(`图片体积超过上限（${Math.round(maxBytes / (1024 * 1024))}MB）`);
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    const merged = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      merged.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return merged;
+  }
+
+  const buffer = new Uint8Array(await res.arrayBuffer());
+  if (buffer.byteLength > maxBytes) {
+    throw new Error(`图片体积超过上限（${Math.round(maxBytes / (1024 * 1024))}MB）`);
+  }
+  return buffer;
+}
+
+export async function downloadCover(url, hash, outDir, maxBytes = MAX_IMAGE_BYTES) {
   const controller = new globalThis.AbortController();
   const timer = globalThis.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let tmpPath = '';
@@ -162,7 +235,7 @@ async function downloadCover(url, hash, outDir) {
       throw new Error(`非位图图片响应: ${contentType || '(空)'}`);
     }
 
-    const buffer = new Uint8Array(await res.arrayBuffer());
+    const buffer = await readResponseBytesWithLimit(res, maxBytes);
     if (buffer.byteLength === 0) {
       throw new Error('响应内容为空');
     }
@@ -196,8 +269,11 @@ async function runPool(items, concurrency, worker) {
   await Promise.all(runners);
 }
 
+export { parseArgs, normalizeBgmUrl, hashUrl };
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
+  const publicPrefix = resolvePublicPrefix(opts.outDir, process.cwd());
   const inputPath = path.resolve(process.cwd(), opts.input);
   const outDir = path.resolve(process.cwd(), opts.outDir);
 
@@ -258,7 +334,7 @@ async function main() {
     for (const ref of refs) {
       const filename = urlToFilename.get(ref.normalized);
       if (!filename) continue;
-      const nextValue = `covers/${filename}`;
+      const nextValue = publicPrefix ? `${publicPrefix}/${filename}` : `./${filename}`;
       if (ref.obj[ref.key] !== nextValue) {
         ref.obj[ref.key] = nextValue;
         updatedRefs += 1;
@@ -290,7 +366,12 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(`[sync-covers] 错误: ${err instanceof Error ? err.message : String(err)}`);
-  process.exitCode = 1;
-});
+const isDirectExecution =
+  typeof process.argv[1] === 'string' && path.resolve(process.argv[1]) === __filename;
+
+if (isDirectExecution) {
+  main().catch((err) => {
+    console.error(`[sync-covers] 错误: ${err instanceof Error ? err.message : String(err)}`);
+    process.exitCode = 1;
+  });
+}

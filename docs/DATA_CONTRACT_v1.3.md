@@ -1,7 +1,7 @@
 # AnimeBento v1.3 数据契约增量规范（`DATA_CONTRACT_v1.3`）
 
-> 本文档是 `d:\animeweb` **v1.3（国内秒开、有血有肉、跨年追番版）唯一权威增量契约**，在 [DATA_CONTRACT_v1.2.md](./DATA_CONTRACT_v1.2.md) 基础上保持 **`schemaVersion: 2` 零破坏向后兼容**，仅追加可选字段与第 8 个原生 Bento 模块 `annualWatchLog`。
-> 所有 Milestone（M18–M23）的终端执行代理动笔前必须先读本文档，**严禁私自新增/重命名契约字段、突破主包 `< 500 kB` 红线，或混写 `main` 模板分支与 `my-site` 个人站分支数据**。
+> 本文档是 **AnimeBento（本仓库）v1.3（国内秒开、有血有肉、跨年追番版）唯一权威增量契约**，在 [DATA_CONTRACT_v1.2.md](./DATA_CONTRACT_v1.2.md) 基础上保持 **`schemaVersion: 2` 零破坏向后兼容**，仅追加可选字段与第 8 个原生 Bento 模块 `annualWatchLog`。
+> 所有 Milestone（M18–M23）的终端执行代理动笔前必须先读本文档，**严禁私自新增/重命名契约字段、突破主包 `< 500 kB` 红线，或混写 `main` 模板分支与个人部署分支数据**。
 
 ---
 
@@ -16,7 +16,7 @@
    - **Canvas 2D 像素防崩钳制**：延续 `MAX_CANVAS_PIXELS = 16_000_000` 与 `computeSafeCanvasScale`。
 3. **双分支隔离契约（铁律）**：
    - **`main`**：开源模板分支，`public/data.json` 必须与 `public/demo-data.json` 字节一致（`Demo 漫迷`）；`tests/migrate.test.ts` 的模板一致性断言长期守护 `main`；
-   - **`my-site`**：站长个人部署分支（生产域名 `https://sz.hxdevlab.xyz/`），承载真实个人数据（`霜缀`、`githubBranch: "my-site"`、`hideEditButton: true`）与离线同步后的 `public/covers/` 图包。
+   - **个人部署分支**（生产域名示例 `https://your-domain.example/`）：承载站长真实个人数据（`站长昵称`、对应 `githubBranch`、`hideEditButton: true`）与离线同步后的 `public/covers/` 图包。
 4. **产品永久删除项（禁做红线）**：「从夯到拉」压线跨档放置保持永久删除，**严禁在任何代码或文档中复活**。
 5. **许可证延续**：维持 `MITNC-1.0`（`SPDX-License-Identifier: LicenseRef-MITNC-1.0`），不得回退为 MIT。
 
@@ -82,7 +82,7 @@ export interface AnnualWatchLogEntry {
   season?: string;
   /** 关联站内番剧 ID（必须在 catalog.anime 中存在；孤儿记录在 migrate 中丢弃或按既定策略过滤） */
   animeId: string;
-  /** 评级档位 ID，如 's-plus' / 's' / 'a' / 'b' / 'c'（校验存在性，缺失时回退为首个 tierId 或 's'） */
+  /** 评级档位 ID，如 'tier-s-plus' / 'tier-s' / 'tier-a' / 'tier-b' / 'tier-c'（校验存在性，缺失时回退为首个 tierId 或 's'） */
   tierId: string;
   /** 观后感想/简评（trim <= 500 字） */
   review?: string;
@@ -102,18 +102,16 @@ export interface AnnualWatchLogEntry {
 5. `layout`
 6. `catalog`
 7. `annualAnime`
-8. `annualWatchLogs`（若存在且非空，或按数组保留策略输出）
-9. `animeTiers`
-10. `animeTierWall`
-11. `characterSections`
-12. `characterWall`
-13. `watchStatus`
-14. `rankings`
-15. `guestbook`
-16. `bgm`
-17. `extensions`
+8. `annualWatchLogs`（仅当存在且非空时输出）
+9. `animeTierWall`
+10. `characterWall`
+11. `watchStatus`
+12. `rankings`
+13. `guestbook`（仅当存在时输出）
+14. `bgm`（仅当存在时输出）
+15. `extensions`（仅当存在时输出）
 
-> 注：以上 `annualAnime` ~ `rankings` 若既有 `migrate.ts` 顺序微有差异，以既有 `migrate.ts` 为准，仅在 `annualAnime` 之后、`animeTiers` 之前（或既有既定位置）插入 `annualWatchLogs`，并同步断言测试。
+> 注：以上键序与 `src/data/migrate.ts` 中的 `serializeAnimeBentoData` 保持严格一致。
 
 ---
 
@@ -135,7 +133,7 @@ export interface AnnualWatchLogEntry {
   4. **单图容错与限流**：并发限制 `<= 4`，请求超时 `10_000ms`；单张失败记录警告并保留原外链，绝不中断整批任务或把损坏半成品写入 `public/covers/`（写临时文件后原子 rename）；
   5. **回写路径**：下载成功或已命中的条目，`coverUrl` 改写为**相对路径** `covers/<filename>`（确保通过 `isSafeImageUrl` 且在根路径与子路径部署均可加载）；
   6. **零副作用**：若 `--dry-run` 或全部失败未产生任何变动，不改写 `public/data.json`。
-- **仓库策略**：`main` 模板站 `public/data.json` 保持示范轻量数据；站长在 `my-site` 分支执行 `npm.cmd run sync-covers` 并提交 `public/covers/` 与更新后的 `public/data.json`。
+- **仓库策略**：`main` 模板站 `public/data.json` 保持示范轻量数据；站长在个人部署分支执行 `npm.cmd run sync-covers` 并提交 `public/covers/` 与更新后的 `public/data.json`。
 
 ### 3.2 Cloudflare Pages Functions 同域反代：`functions/api/bgm-img/[[path]].ts`
 
@@ -212,6 +210,10 @@ export async function fetchCharacterSubjects(
 2. **名称兜底**：否则将 `subject.name` / `subject.originalName` 做 `trim().toLowerCase()`，与 `anime.name`、`anime.originalName`、`anime.aliases[]` 精确比对，命中即返回 `anime.id`；
 3. 未命中则返回 `undefined`（此时仍可正常写入 `character.sourceWork = subject.name`）。
 
+### 4.3 实现勘误说明（M21 单条角色出处检测）
+
+- 单条角色出处自动检测实际落地于 **`src/components/editor/EntityQuickEditForm.tsx`**（非 `src/components/editor/BangumiSearchPicker.tsx`）；批量检测向导位于 `src/components/editor/BatchCharacterSourceModal.tsx`。
+
 ---
 
 ## 5. 分级墙 UI 状态契约（`src/components/modules/AnimeTierWallCard.tsx`）
@@ -244,6 +246,10 @@ export async function fetchCharacterSubjects(
      GRAVATAR_STR=https://cravatar.cn/avatar/{{mail|md5}}
      ```
    - 依然严禁将管理员密码/Token 写入前端配置或 `data.json`。
+3. **v1.3.1 客户端内联图片压缩上传器（`uploadWalineImage`）**：
+   - 允许用户上传 `<= 5MB` 的原图（拦截非图片与 `image/svg+xml`）；
+   - 小体积 GIF（`<= 34KB`，Base64 DataURL `<= 48KB`）直通保留动图帧；
+   - 其余图片在浏览器端渐进压缩为 WebP/JPEG 至 **`<= 48KB` 内联 DataURL**，以适配 Waline 默认 MySQL / TiDB `wl_Comment.comment` `TEXT` 列 `64KB` 硬上限（预留约 `16KB` 给评论正文与 HTML）。
 
 ---
 

@@ -1,6 +1,6 @@
 # AnimeBento v1.2 数据契约增量规范（`DATA_CONTRACT_v1.2`）
 
-> 本文档是 `d:\animeweb` **v1.2（开源旗舰版）唯一权威增量契约**，在 [DATA_CONTRACT_v2.md](./DATA_CONTRACT_v2.md) 基础上保持 **`schemaVersion: 2` 零破坏向后兼容**，仅追加可选字段与第 7 个原生 Bento 模块 `guestbook`。
+> 本文档是 **AnimeBento（本仓库）v1.2（开源旗舰版）唯一权威增量契约**，在 [DATA_CONTRACT_v2.md](./DATA_CONTRACT_v2.md) 基础上保持 **`schemaVersion: 2` 零破坏向后兼容**，仅追加可选字段与第 7 个原生 Bento 模块 `guestbook`。
 > 所有 Milestone（M12–M17）的终端执行代理动笔前必须先读本文档，**严禁私自新增/重命名契约字段，或复活已永久移除的「压线跨档放置」**。
 
 ---

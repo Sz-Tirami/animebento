@@ -1,6 +1,23 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { DragEndEvent } from '@dnd-kit/core';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const dndCapture = vi.hoisted(() => ({
+  onDragEnd: null as ((event: DragEndEvent) => void) | null,
+}));
+
+vi.mock('@dnd-kit/core', async () => {
+  const actual = await vi.importActual<typeof import('@dnd-kit/core')>('@dnd-kit/core');
+  return {
+    ...actual,
+    DndContext: (props: ComponentProps<typeof actual.DndContext>) => {
+      dndCapture.onDragEnd = props.onDragEnd ?? null;
+      return <actual.DndContext {...props} />;
+    },
+  };
+});
 import { createFallbackData } from '../src/data/defaults';
 import { AppProvider, useAppStore } from '../src/store/useAppStore';
 import { clearDraft } from '../src/store/storage';
@@ -123,6 +140,7 @@ function StateHarness() {
 }
 
 beforeEach(() => {
+  dndCapture.onDragEnd = null;
   localStorage.clear();
   sessionStorage.clear();
   document.body.style.overflow = '';
@@ -199,6 +217,83 @@ describe('AnimeTierWallCard edit-mode cross-tier move & filter hint', () => {
     expect(hint).toHaveTextContent('清空筛选后可拖拽排序');
     fireEvent.click(within(hint).getByRole('button', { name: '清空筛选' }));
     expect(screen.queryByTestId('tier-dnd-filter-hint')).not.toBeInTheDocument();
+  });
+
+  it('moves anime across tiers when DndContext onDragEnd fires onto empty tier or target card', async () => {
+    const fixture = createDndFixture();
+    fixture.animeTierWall.tiers[1].entries.push({ animeId: 'a-existing', remark: '已有' });
+    fixture.catalog.anime['a-existing'] = {
+      id: 'a-existing',
+      kind: 'anime',
+      name: '冰菓',
+      tags: ['推理'],
+      mediaFormat: 'TV',
+    };
+    mockDataFetch(fixture);
+
+    render(
+      <AppProvider>
+        <StateHarness />
+        <AnimeTierWallCard />
+      </AppProvider>,
+    );
+
+    await waitFor(() => {
+      expect(document.querySelector('[data-anime-card="a-frieren"]')).not.toBeNull();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: '进入编辑态' }));
+    await waitFor(() => {
+      expect(dndCapture.onDragEnd).toBeTypeOf('function');
+    });
+
+    // 跨档拖到目标卡片位置（S++ 的 a-frieren -> S 档 a-existing 的位置）
+    act(() => {
+      dndCapture.onDragEnd?.({
+        active: {
+          id: 'a-frieren',
+          data: { current: { type: 'anime', animeId: 'a-frieren', tierId: 'tier-s-plus' } },
+        },
+        over: {
+          id: 'a-existing',
+          data: { current: { type: 'anime', animeId: 'a-existing', tierId: 'tier-s' } },
+        },
+      } as unknown as DragEndEvent);
+    });
+
+    let tiers = JSON.parse(screen.getByTestId('tiers-json').textContent ?? '[]');
+    expect(tiers[0].entries.map((e: { animeId: string }) => e.animeId)).toEqual(['a-bocchi']);
+    expect(tiers[1].entries.map((e: { animeId: string }) => e.animeId)).toEqual([
+      'a-frieren',
+      'a-existing',
+    ]);
+    expect(tiers[1].entries[0]).toEqual({
+      animeId: 'a-frieren',
+      remark: '第一季',
+      review: '细腻温柔',
+    });
+
+    // 跨档拖到档位投放区容器（S++ 的 a-bocchi -> S 档容器末尾）
+    act(() => {
+      dndCapture.onDragEnd?.({
+        active: {
+          id: 'a-bocchi',
+          data: { current: { type: 'anime', animeId: 'a-bocchi', tierId: 'tier-s-plus' } },
+        },
+        over: {
+          id: 'tier-dropzone-tier-s',
+          data: { current: { type: 'tier', tierId: 'tier-s' } },
+        },
+      } as unknown as DragEndEvent);
+    });
+
+    tiers = JSON.parse(screen.getByTestId('tiers-json').textContent ?? '[]');
+    expect(tiers[0].entries).toEqual([]);
+    expect(tiers[1].entries.map((e: { animeId: string }) => e.animeId)).toEqual([
+      'a-frieren',
+      'a-existing',
+      'a-bocchi',
+    ]);
   });
 
   it('prevents duplicate animeId when moveAnimeEntry moves across tiers', async () => {

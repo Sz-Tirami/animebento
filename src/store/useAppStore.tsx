@@ -29,6 +29,7 @@ import {
   isLegacyFlatInitialData,
   migrateLegacyInitialData,
   normalizeAnimeBentoData,
+  serializeAnimeBentoData,
 } from '../data/migrate';
 import { clearDraft, readDraft, writeDraft } from './storage';
 
@@ -40,12 +41,17 @@ export interface AppState {
   hydrationSource: HydrationSource;
   isHydrating: boolean;
   hasDraft: boolean;
+  hasRemotePublished: boolean;
   fallbackReason: string | null;
   isEditMode: boolean;
   draftSaveError: string | null;
 }
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
+
+export interface MarkPublishedResult {
+  keptNewDraft: boolean;
+}
 
 export interface ArchiveWatchingOptions {
   review?: string;
@@ -87,10 +93,13 @@ export interface AppStoreContextValue extends AppState {
   setEditMode: (enabled: boolean) => void;
   toggleEditMode: () => void;
   updateData: (updater: AnimeBentoData | ((prev: AnimeBentoData) => AnimeBentoData)) => void;
-  discardDraft: () => void;
+  discardDraft: () => Promise<ActionResult>;
   importData: (raw: unknown) => ActionResult;
   loadDemoData: () => Promise<ActionResult>;
-  markPublished: (published?: AnimeBentoData) => void;
+  markPublished: (
+    published?: AnimeBentoData,
+    expectedCurrent?: AnimeBentoData,
+  ) => MarkPublishedResult;
   archiveWatchingToTier: (
     animeId: string,
     targetTierId: string,
@@ -162,6 +171,8 @@ type AppAction =
     }
   | {
       type: 'DISCARD_DRAFT';
+      publishedData?: AnimeBentoData;
+      hasRemote?: boolean;
     }
   | {
       type: 'MARK_PUBLISHED';
@@ -175,6 +186,13 @@ type AppAction =
 function appReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case 'HYDRATE_REMOTE_SUCCESS':
+      if (state.hasDraft) {
+        return {
+          ...state,
+          publishedData: action.data,
+          hasRemotePublished: true,
+        };
+      }
       return {
         ...state,
         data: action.data,
@@ -182,14 +200,22 @@ function appReducer(state: AppState, action: AppAction): AppState {
         hydrationSource: 'remote',
         isHydrating: false,
         hasDraft: false,
+        hasRemotePublished: true,
         fallbackReason: null,
       };
     case 'SYNC_PUBLISHED_ONLY':
       return {
         ...state,
         publishedData: action.publishedData,
+        hasRemotePublished: true,
       };
     case 'HYDRATE_FALLBACK':
+      if (state.hasDraft) {
+        return {
+          ...state,
+          fallbackReason: action.reason,
+        };
+      }
       return {
         ...state,
         data: action.data,
@@ -218,14 +244,20 @@ function appReducer(state: AppState, action: AppAction): AppState {
         isHydrating: false,
         fallbackReason: null,
       };
-    case 'DISCARD_DRAFT':
+    case 'DISCARD_DRAFT': {
+      const nextPublished = action.publishedData ?? state.publishedData;
+      const hasRemote = action.hasRemote ?? state.hasRemotePublished;
       return {
         ...state,
-        data: state.publishedData,
+        data: nextPublished,
+        publishedData: nextPublished,
         hasDraft: false,
-        hydrationSource: state.fallbackReason ? 'fallback' : 'remote',
+        hasRemotePublished: hasRemote,
+        hydrationSource: hasRemote ? 'remote' : state.fallbackReason ? 'fallback' : 'remote',
+        fallbackReason: hasRemote ? null : state.fallbackReason,
         draftSaveError: null,
       };
+    }
     case 'MARK_PUBLISHED': {
       const nextPublished = action.publishedData ?? state.data;
       return {
@@ -233,6 +265,7 @@ function appReducer(state: AppState, action: AppAction): AppState {
         data: nextPublished,
         publishedData: nextPublished,
         hasDraft: false,
+        hasRemotePublished: true,
         hydrationSource: 'remote',
         fallbackReason: null,
         draftSaveError: null,
@@ -284,6 +317,7 @@ function createInitialState(): AppState {
       hydrationSource: 'draft',
       isHydrating: false,
       hasDraft: true,
+      hasRemotePublished: false,
       fallbackReason: null,
       isEditMode,
       draftSaveError: null,
@@ -296,6 +330,7 @@ function createInitialState(): AppState {
     hydrationSource: 'fallback',
     isHydrating: true,
     hasDraft: false,
+    hasRemotePublished: false,
     fallbackReason: null,
     isEditMode,
     draftSaveError: null,
@@ -313,14 +348,19 @@ export interface AppProviderProps {
 export function AppProvider({ children, draftDebounceMs = 300 }: AppProviderProps) {
   const [state, dispatch] = useReducer(appReducer, undefined, createInitialState);
   const dataRef = useRef<AnimeBentoData>(state.data);
+  const publishedDataRef = useRef<AnimeBentoData>(state.publishedData);
+  const hasDraftRef = useRef<boolean>(state.hasDraft);
+  const hasRemotePublishedRef = useRef<boolean>(state.hasRemotePublished);
   const draftTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingDraftRef = useRef<AnimeBentoData | null>(null);
   const isMountedRef = useRef<boolean>(true);
-  const hasInitialDraftRef = useRef<boolean>(state.hasDraft);
 
   useEffect(() => {
     dataRef.current = state.data;
-  }, [state.data]);
+    publishedDataRef.current = state.publishedData;
+    hasDraftRef.current = state.hasDraft;
+    hasRemotePublishedRef.current = state.hasRemotePublished;
+  }, [state.data, state.publishedData, state.hasDraft, state.hasRemotePublished]);
 
   const cancelPendingDraftWrite = useCallback(() => {
     if (draftTimerRef.current !== null) {
@@ -380,7 +420,6 @@ export function AppProvider({ children, draftDebounceMs = 300 }: AppProviderProp
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
-    const hadInitialDraft = hasInitialDraftRef.current;
 
     async function hydrateRemote() {
       try {
@@ -395,21 +434,29 @@ export function AppProvider({ children, draftDebounceMs = 300 }: AppProviderProp
         const normalized = normalizeAnimeBentoData(json);
         if (cancelled) return;
 
-        if (hadInitialDraft) {
-          // 保留用户草稿，仅静默更新线上快照以便随时还原
+        publishedDataRef.current = normalized;
+        hasRemotePublishedRef.current = true;
+        if (hasDraftRef.current) {
+          // 实时检查草稿状态，避免慢网晚归覆盖用户已发生的导入或编辑
           dispatch({ type: 'SYNC_PUBLISHED_ONLY', publishedData: normalized });
         } else {
+          cancelPendingDraftWrite();
           dataRef.current = normalized;
           dispatch({ type: 'HYDRATE_REMOTE_SUCCESS', data: normalized });
         }
       } catch (err) {
         if (cancelled) return;
         if (err instanceof DOMException && err.name === 'AbortError') return;
-        if (hadInitialDraft) return;
         const reason =
           err instanceof Error ? `无法加载线上 data.json：${err.message}` : '无法加载线上 data.json';
+        if (hasDraftRef.current) {
+          dispatch({ type: 'HYDRATE_FALLBACK', data: publishedDataRef.current, reason });
+          return;
+        }
+        cancelPendingDraftWrite();
         const fallback = createFallbackData();
         dataRef.current = fallback;
+        publishedDataRef.current = fallback;
         dispatch({ type: 'HYDRATE_FALLBACK', data: fallback, reason });
       }
     }
@@ -420,7 +467,7 @@ export function AppProvider({ children, draftDebounceMs = 300 }: AppProviderProp
       cancelled = true;
       controller.abort();
     };
-  }, []);
+  }, [cancelPendingDraftWrite]);
 
   // 全局快捷键 Ctrl+Shift+E / Cmd+Shift+E 切换 DIY 编辑态（忽略表单元素焦点）
   useEffect(() => {
@@ -455,16 +502,49 @@ export function AppProvider({ children, draftDebounceMs = 300 }: AppProviderProp
       const candidate = typeof updater === 'function' ? updater(dataRef.current) : updater;
       const normalized = normalizeAnimeBentoData(candidate);
       dataRef.current = normalized;
+      hasDraftRef.current = true;
       dispatch({ type: 'APPLY_DRAFT_UPDATE', data: normalized });
       scheduleDraftWrite(normalized);
     },
     [scheduleDraftWrite],
   );
 
-  const discardDraft = useCallback(() => {
-    cancelPendingDraftWrite();
-    clearDraft();
-    dispatch({ type: 'DISCARD_DRAFT' });
+  const discardDraft = useCallback(async (): Promise<ActionResult> => {
+    if (hasRemotePublishedRef.current) {
+      const nextPublished = publishedDataRef.current;
+      cancelPendingDraftWrite();
+      clearDraft();
+      dataRef.current = nextPublished;
+      hasDraftRef.current = false;
+      dispatch({ type: 'DISCARD_DRAFT', publishedData: nextPublished, hasRemote: true });
+      return { ok: true };
+    }
+
+    try {
+      const res = await fetch(buildDataUrl('data.json'), { cache: 'no-cache' });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const json: unknown = await res.json();
+      const normalized = normalizeAnimeBentoData(json);
+      if (!isMountedRef.current) {
+        return { ok: false, error: '组件已卸载' };
+      }
+      cancelPendingDraftWrite();
+      clearDraft();
+      publishedDataRef.current = normalized;
+      hasRemotePublishedRef.current = true;
+      dataRef.current = normalized;
+      hasDraftRef.current = false;
+      dispatch({ type: 'DISCARD_DRAFT', publishedData: normalized, hasRemote: true });
+      return { ok: true };
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? `无法加载线上 data.json，已保留本地草稿：${err.message}`
+          : '无法加载线上 data.json，已保留本地草稿';
+      return { ok: false, error: message };
+    }
   }, [cancelPendingDraftWrite]);
 
   const importData = useCallback(
@@ -475,6 +555,7 @@ export function AppProvider({ children, draftDebounceMs = 300 }: AppProviderProp
           : normalizeAnimeBentoData(raw);
         cancelPendingDraftWrite();
         dataRef.current = normalized;
+        hasDraftRef.current = true;
         const ok = writeDraft(normalized);
         dispatch({ type: 'APPLY_DRAFT_UPDATE', data: normalized });
         dispatch({
@@ -509,14 +590,36 @@ export function AppProvider({ children, draftDebounceMs = 300 }: AppProviderProp
   }, [importData]);
 
   const markPublished = useCallback(
-    (published?: AnimeBentoData) => {
+    (published?: AnimeBentoData, expectedCurrent?: AnimeBentoData): MarkPublishedResult => {
+      const nextPublished = published
+        ? normalizeAnimeBentoData(published)
+        : dataRef.current;
+
+      const compareTargetRaw = expectedCurrent ?? published;
+      if (compareTargetRaw) {
+        const currentData = dataRef.current;
+        const sameRef = currentData === compareTargetRaw;
+        const isUnchanged =
+          sameRef ||
+          serializeAnimeBentoData(currentData) ===
+            serializeAnimeBentoData(normalizeAnimeBentoData(compareTargetRaw));
+
+        if (!isUnchanged) {
+          publishedDataRef.current = nextPublished;
+          hasRemotePublishedRef.current = true;
+          dispatch({ type: 'SYNC_PUBLISHED_ONLY', publishedData: nextPublished });
+          return { keptNewDraft: true };
+        }
+      }
+
       cancelPendingDraftWrite();
       clearDraft();
-      const nextPublished = published ? normalizeAnimeBentoData(published) : undefined;
-      if (nextPublished) {
-        dataRef.current = nextPublished;
-      }
+      dataRef.current = nextPublished;
+      publishedDataRef.current = nextPublished;
+      hasDraftRef.current = false;
+      hasRemotePublishedRef.current = true;
       dispatch({ type: 'MARK_PUBLISHED', publishedData: nextPublished });
+      return { keptNewDraft: false };
     },
     [cancelPendingDraftWrite],
   );

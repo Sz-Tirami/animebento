@@ -3,13 +3,13 @@
 **简体中文** | [English](./README.en.md)
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-blue.svg)](./LICENSE)
-[![Version: v1.3.1](https://img.shields.io/badge/Version-v1.3.1-6366f1.svg)](https://github.com/Sz-Tirami/animebento/releases/tag/v1.3.1)
+[![Version: v1.3.2](https://img.shields.io/badge/Version-v1.3.2-6366f1.svg)](https://github.com/Sz-Tirami/animebento/releases/tag/v1.3.2)
 [![Deploy with Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?logo=vercel&logoColor=white)](https://vercel.com/new)
 [![Deploy to Cloudflare Pages](https://img.shields.io/badge/Deploy-Cloudflare%20Pages-F38020?logo=cloudflarepages&logoColor=white)](https://dash.cloudflare.com/?to=/:account/pages)
 
 AnimeBento 是一个纯静态、数据驱动的二次元个人痛板与番剧/角色档案站。所有内容都存储在单一的 [`public/data.json`](./public/data.json) 中，无需后端服务器或数据库，Fork 后即可在 GitHub Pages、Cloudflare Pages 或 Vercel 一键上线并长期维护自己的个人动漫主页。
 
-> 当前版本：**v1.3.1**（数据结构契约：`schemaVersion: 2`，v1.3 增量规范见 [`docs/DATA_CONTRACT_v1.3.md`](./docs/DATA_CONTRACT_v1.3.md)；打开旧版 `schemaVersion: 1` 的 `data.json`、v1.2 `data.json` 或浏览器 `draft:v1` 草稿即自动无损升级兼容，无需手动迁移）
+> 当前版本：**v1.3.2**（数据结构契约：`schemaVersion: 2`，v1.3 增量规范见 [`docs/DATA_CONTRACT_v1.3.md`](./docs/DATA_CONTRACT_v1.3.md)；打开旧版 `schemaVersion: 1` 的 `data.json`、v1.2 `data.json` 或浏览器 `draft:v1` 草稿即自动无损升级兼容，无需手动迁移）
 
 ---
 
@@ -34,7 +34,7 @@ AnimeBento 是一个纯静态、数据驱动的二次元个人痛板与番剧/�
 - **分级墙体验增强**：新增**短评外露**（海报墙底栏精简显示、`title` 悬停查看全文）、**「只看有短评」筛选**、**「显示年份」开关**及**分级内排序**（默认 / 年份降序 / 年份升序 / 名称排序，筛选或非默认排序生效时自动暂停拖拽避免误伤顺序）。
 - **年度追番志（第 8 个原生 Bento 模块 `annualWatchLog`）**：独立于年度代表作时间轴，按年份归档追番记录，关联季度/月份标签、评级档位与观后感想；默认禁用，老站升级零视觉突变。
 - **角色出处自动检测（单条 + 批量）**：基于 Bangumi `GET /v0/characters/{id}/subjects` 自动按作品类型与角色担当排序提取出处作品，优先精确匹配 `bangumiId`、其次按名称/别名关联站内番剧；支持单条角色编辑一键检测及批量补全向导。
-- **Waline 留言板升级**：客户端 `init` 显式传入 `login: 'enable'`，匿名邮箱留言与登录自定义头像/编辑删评并存；配置弹窗与文档补全服务端国内头像源变量 `GRAVATAR_STR=https://cravatar.cn/avatar/{{mail|md5}}` 指引（管理员密码与 Token 绝不入 `data.json`）。
+- **Waline 留言板升级**：客户端 `init` 显式传入 `login: 'enable'`，匿名邮箱留言与登录自定义头像/编辑删评并存；v1.3.1 内置客户端图片上传压缩器（允许 `<= 5MB` 原图，小体积 GIF `<= 34KB` 直通保留动图，其余自动渐进压缩为 `<= 48KB` 内联 DataURL，以适配 Waline 默认 `64KB` `TEXT` 列存储上限）；配置弹窗与文档补全服务端国内头像源变量 `GRAVATAR_STR=https://cravatar.cn/avatar/{{mail|md5}}` 指引（管理员密码与 Token 绝不入 `data.json`）。
 - **精致 Bento 卡片风海报重做**（`src/utils/bentoPosterExport.ts`）：全面升级为 `1080px` 宽度的浅/深渐变 + 点阵光晕背景与四大 `28px` 圆角毛玻璃 Bento 卡片分区（Hero 名片 + 4 项统计卡 / Top 精选番剧并露出 1 行 `review`/`remark` / 本命角色圆形吧唧强制顶部保头裁切 `alignTop = true` / 带版本号水印条），接入 `resolveCoverSrc` 兼容 `imageProxyPrefix` 与本地相对路径 `covers/...` 同域无 taint 绘制。
 
 ### v1.2 核心能力保留
@@ -144,9 +144,13 @@ AnimeBento 的访客留言板**默认关闭（`enabled: false`），此时不加
   ```
 - **线上运行时数据**：[`public/data.json`](./public/data.json) — 站点在运行时通过 `fetch` 相对路径加载（带 `?v=__BUILD_TIME__` 防缓存），不会静态打包进 JS bundle，因此直接替换仓库文件即可更新站点。
 - **开源示范数据**：[`public/demo-data.json`](./public/demo-data.json) — 精简模板，适合 Fork 后快速预览与改造。
-- **迁移脚本**：[`scripts/generate-initial-data.mjs`](./scripts/generate-initial-data.mjs) — 纯 Node.js ESM 脚本，用于将根目录原始扁平清单 `initial-data.json` 无损去重迁移为 `schemaVersion: 2` 的 `public/data.json`（同时生成 `public/demo-data.json`）：
+- **迁移脚本（仅限旧版私有清单迁移）**：[`scripts/generate-initial-data.mjs`](./scripts/generate-initial-data.mjs) — 纯 Node.js ESM 脚本；Fork 新用户无需运行，可直接打开站点使用「DIY 编辑」。为保护模板文件，脚本要求显式传入 `--output <path>` 并采用原子写盘：
   ```bash
-  node scripts/generate-initial-data.mjs
+  # 将旧版扁平清单迁移为 v1.3 schemaVersion: 2 JSON
+  node scripts/generate-initial-data.mjs --input ./initial-data.json --output ./data.migrated.json
+
+  # 生成一份 v1.3 示范模板到指定路径
+  node scripts/generate-initial-data.mjs --demo-only --output ./demo-data.generated.json
   ```
 
 ---

@@ -205,7 +205,15 @@ function SortableRankingCard({
   onSelect,
   onEditRoast,
 }: SortableRankingCardProps) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
     id: item.id,
   });
 
@@ -227,6 +235,7 @@ function SortableRankingCard({
     >
       {/* 触控拖拽手柄（touch-action: none，避免与页面滚动冲突） */}
       <button
+        ref={setActivatorNodeRef}
         type="button"
         {...attributes}
         {...listeners}
@@ -491,6 +500,25 @@ function RankingStudioInner({ mode, initialBoardId, onClose }: StudioInnerProps)
   const currentBoard = history.present;
   const hasUserEditedRef = useRef(false);
 
+  // 本地文本/取色草稿态：避免按键或拖动取色器逐帧压爆 50 步撤销栈
+  const boardMetaKey = `${currentBoard.id}\0${currentBoard.title}\0${currentBoard.subtitle ?? ''}`;
+  const [prevBoardMetaKey, setPrevBoardMetaKey] = useState(boardMetaKey);
+  const [titleDraft, setTitleDraft] = useState(currentBoard.title);
+  const [subtitleDraft, setSubtitleDraft] = useState(currentBoard.subtitle ?? '');
+
+  if (boardMetaKey !== prevBoardMetaKey) {
+    setPrevBoardMetaKey(boardMetaKey);
+    setTitleDraft(currentBoard.title);
+    setSubtitleDraft(currentBoard.subtitle ?? '');
+  }
+
+  type TierFieldPatch = Partial<Pick<RankingTierDef, 'label' | 'color' | 'textColor'>>;
+  const [tierDrafts, setTierDrafts] = useState<Record<string, TierFieldPatch>>({});
+  const pendingTierPatchesRef = useRef<Map<string, TierFieldPatch>>(new Map());
+  const tierCommitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sandboxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingSandboxPayloadRef = useRef<SandboxPayload | null>(null);
+
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [roastEditingId, setRoastEditingId] = useState<string | null>(null);
   const [roastDraft, setRoastDraft] = useState('');
@@ -515,16 +543,41 @@ function RankingStudioInner({ mode, initialBoardId, onClose }: StudioInnerProps)
     }, 3500);
   }, []);
 
+  const clearTierDraftState = useCallback(() => {
+    if (tierCommitTimerRef.current !== null) {
+      clearTimeout(tierCommitTimerRef.current);
+      tierCommitTimerRef.current = null;
+    }
+    pendingTierPatchesRef.current.clear();
+    setTierDrafts({});
+  }, []);
+
+  const flushSandbox = useCallback(() => {
+    if (sandboxTimerRef.current !== null) {
+      clearTimeout(sandboxTimerRef.current);
+      sandboxTimerRef.current = null;
+    }
+    if (pendingSandboxPayloadRef.current) {
+      writeSandbox(pendingSandboxPayloadRef.current);
+      pendingSandboxPayloadRef.current = null;
+    }
+  }, []);
+
   useEffect(() => {
     return () => {
       if (statusTimerRef.current !== null) {
         clearTimeout(statusTimerRef.current);
         statusTimerRef.current = null;
       }
+      if (tierCommitTimerRef.current !== null) {
+        clearTimeout(tierCommitTimerRef.current);
+        tierCommitTimerRef.current = null;
+      }
+      flushSandbox();
     };
-  }, []);
+  }, [flushSandbox]);
 
-  // 访客沙盒隔离自动持久化：只写 sandbox:v1，绝不调用 AppStore.updateData
+  // 访客沙盒隔离自动持久化：300ms 防抖写 sandbox:v1，卸载时 flush，绝不调用 AppStore.updateData
   useEffect(() => {
     if (isOwner || !hasUserEditedRef.current) return;
     const payload: SandboxPayload = {
@@ -533,7 +586,17 @@ function RankingStudioInner({ mode, initialBoardId, onClose }: StudioInnerProps)
       board: currentBoard,
       updatedAt: new Date().toISOString(),
     };
-    writeSandbox(payload);
+    pendingSandboxPayloadRef.current = payload;
+    if (sandboxTimerRef.current !== null) {
+      clearTimeout(sandboxTimerRef.current);
+    }
+    sandboxTimerRef.current = setTimeout(() => {
+      sandboxTimerRef.current = null;
+      if (pendingSandboxPayloadRef.current) {
+        writeSandbox(pendingSandboxPayloadRef.current);
+        pendingSandboxPayloadRef.current = null;
+      }
+    }, 300);
   }, [currentBoard, initialSourceBoard.id, isOwner]);
 
   const commitBoard = useCallback(
@@ -550,6 +613,66 @@ function RankingStudioInner({ mode, initialBoardId, onClose }: StudioInnerProps)
     [history],
   );
 
+  const applyPendingDraftsToBoard = useCallback(
+    (board: RankingBoard): RankingBoard => {
+      const patches = pendingTierPatchesRef.current;
+      const nextTitle = titleDraft !== board.title ? titleDraft : board.title;
+      const nextSubtitle =
+        subtitleDraft !== (board.subtitle ?? '') ? subtitleDraft : board.subtitle;
+      const hasTierPatches = patches.size > 0;
+      if (nextTitle === board.title && nextSubtitle === board.subtitle && !hasTierPatches) {
+        return board;
+      }
+      return {
+        ...board,
+        title: nextTitle,
+        subtitle: nextSubtitle,
+        ...(hasTierPatches
+          ? {
+              presetType: 'custom' as const,
+              tiers: board.tiers.map((tier) => {
+                const patch = patches.get(tier.id);
+                return patch ? { ...tier, ...patch } : tier;
+              }),
+            }
+          : {}),
+      };
+    },
+    [titleDraft, subtitleDraft],
+  );
+
+  const flushTierDrafts = useCallback(() => {
+    if (tierCommitTimerRef.current !== null) {
+      clearTimeout(tierCommitTimerRef.current);
+      tierCommitTimerRef.current = null;
+    }
+    const entries = Array.from(pendingTierPatchesRef.current.entries());
+    if (entries.length === 0) return;
+    const patchMap = new Map(entries);
+    pendingTierPatchesRef.current.clear();
+    setTierDrafts({});
+    commitBoard((prev) => ({
+      ...prev,
+      presetType: 'custom',
+      tiers: prev.tiers.map((tier) => {
+        const patch = patchMap.get(tier.id);
+        return patch ? { ...tier, ...patch } : tier;
+      }),
+    }));
+  }, [commitBoard]);
+
+  const commitTitleDraft = useCallback(() => {
+    if (titleDraft !== currentBoard.title) {
+      commitBoard((prev) => ({ ...prev, title: titleDraft }));
+    }
+  }, [titleDraft, currentBoard.title, commitBoard]);
+
+  const commitSubtitleDraft = useCallback(() => {
+    if (subtitleDraft !== (currentBoard.subtitle ?? '')) {
+      commitBoard((prev) => ({ ...prev, subtitle: subtitleDraft }));
+    }
+  }, [subtitleDraft, currentBoard.subtitle, commitBoard]);
+
   // 快捷键 Ctrl+Z / Cmd+Z 撤销，Ctrl+Shift+Z / Cmd+Shift+Z 重做
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -559,6 +682,7 @@ function RankingStudioInner({ mode, initialBoardId, onClose }: StudioInnerProps)
 
       event.preventDefault();
       hasUserEditedRef.current = true;
+      clearTierDraftState();
       if (event.shiftKey) {
         history.redo();
       } else {
@@ -570,7 +694,7 @@ function RankingStudioInner({ mode, initialBoardId, onClose }: StudioInnerProps)
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [history]);
+  }, [history, clearTierDraftState]);
 
   // DnD 传感器（桌面鼠标 6px 触发；手机触控 200ms / 5px 容差防误触）
   const sensors = useSensors(
@@ -774,15 +898,27 @@ function RankingStudioInner({ mode, initialBoardId, onClose }: StudioInnerProps)
     showToast('success', presetType === 'h2l' ? '已套用「从夯到拉」档位预设' : '已套用「S++~C」档位预设');
   };
 
-  const updateTierField = (
+  const stageTierDraft = (
     tierId: string,
-    patch: Partial<Pick<RankingTierDef, 'label' | 'color' | 'textColor'>>,
+    patch: TierFieldPatch,
+    debounceCommit: boolean,
   ) => {
-    commitBoard((prev) => ({
+    setTierDrafts((prev) => ({
       ...prev,
-      presetType: 'custom',
-      tiers: prev.tiers.map((tier) => (tier.id === tierId ? { ...tier, ...patch } : tier)),
+      [tierId]: { ...prev[tierId], ...patch },
     }));
+    const prevPending = pendingTierPatchesRef.current.get(tierId);
+    pendingTierPatchesRef.current.set(tierId, { ...prevPending, ...patch });
+
+    if (debounceCommit) {
+      if (tierCommitTimerRef.current !== null) {
+        clearTimeout(tierCommitTimerRef.current);
+      }
+      tierCommitTimerRef.current = setTimeout(() => {
+        tierCommitTimerRef.current = null;
+        flushTierDrafts();
+      }, 250);
+    }
   };
 
   const addTier = () => {
@@ -847,6 +983,12 @@ function RankingStudioInner({ mode, initialBoardId, onClose }: StudioInnerProps)
 
   // 访客重置沙盒
   const handleResetSandbox = () => {
+    if (sandboxTimerRef.current !== null) {
+      clearTimeout(sandboxTimerRef.current);
+      sandboxTimerRef.current = null;
+    }
+    pendingSandboxPayloadRef.current = null;
+    clearTierDraftState();
     clearSandbox();
     hasUserEditedRef.current = false;
     setSelectedItemId(null);
@@ -859,6 +1001,7 @@ function RankingStudioInner({ mode, initialBoardId, onClose }: StudioInnerProps)
   const syncOwnerBoardDraft = (nextEditingId: string, boardsList: RankingBoard[]) => {
     const target = boardsList.find((b) => b.id === nextEditingId) ?? boardsList[0];
     if (!target) return;
+    clearTierDraftState();
     setEditingBoardId(target.id);
     setSelectedItemId(null);
     setRoastEditingId(null);
@@ -867,14 +1010,16 @@ function RankingStudioInner({ mode, initialBoardId, onClose }: StudioInnerProps)
 
   const handleSwitchOwnerBoard = (targetId: string) => {
     if (!isOwner || targetId === editingBoardId) return;
-    const savedList = ownerBoards.map((b) => (b.id === editingBoardId ? cloneBoard(currentBoard) : b));
+    const latestCurrent = applyPendingDraftsToBoard(currentBoard);
+    const savedList = ownerBoards.map((b) => (b.id === editingBoardId ? cloneBoard(latestCurrent) : b));
     setOwnerBoards(savedList);
     syncOwnerBoardDraft(targetId, savedList);
   };
 
   const handleCreateOwnerBoard = () => {
     if (!isOwner) return;
-    const savedList = ownerBoards.map((b) => (b.id === editingBoardId ? cloneBoard(currentBoard) : b));
+    const latestCurrent = applyPendingDraftsToBoard(currentBoard);
+    const savedList = ownerBoards.map((b) => (b.id === editingBoardId ? cloneBoard(latestCurrent) : b));
     const newBoard = createDefaultRankingBoard({
       id: makeBoardId(),
       title: `新榜单 ${savedList.length + 1}`,
@@ -902,8 +1047,10 @@ function RankingStudioInner({ mode, initialBoardId, onClose }: StudioInnerProps)
 
   const handleSaveOwner = (closeAfter: boolean) => {
     if (!isOwner) return;
+    const latestCurrent = applyPendingDraftsToBoard(currentBoard);
+    clearTierDraftState();
     const nextBoards = ownerBoards.map((b) =>
-      b.id === editingBoardId ? cloneBoard(currentBoard) : b,
+      b.id === editingBoardId ? cloneBoard(latestCurrent) : b,
     );
     const validActiveId = nextBoards.some((b) => b.id === ownerActiveBoardId)
       ? ownerActiveBoardId
@@ -911,6 +1058,9 @@ function RankingStudioInner({ mode, initialBoardId, onClose }: StudioInnerProps)
 
     setOwnerBoards(nextBoards);
     setOwnerActiveBoardId(validActiveId);
+    if (latestCurrent !== currentBoard) {
+      commitBoard(latestCurrent);
+    }
 
     updateData((prev) => ({
       ...prev,
@@ -932,7 +1082,7 @@ function RankingStudioInner({ mode, initialBoardId, onClose }: StudioInnerProps)
     if (isExporting) return;
     setIsExporting(true);
     try {
-      await exportRankingBoardAsPng(currentBoard, {
+      await exportRankingBoardAsPng(applyPendingDraftsToBoard(currentBoard), {
         imageProxyPrefix: data.meta.imageProxyPrefix,
         themeMode: data.theme.mode,
       });
@@ -999,6 +1149,7 @@ function RankingStudioInner({ mode, initialBoardId, onClose }: StudioInnerProps)
             type="button"
             onClick={() => {
               hasUserEditedRef.current = true;
+              clearTierDraftState();
               history.undo();
             }}
             disabled={!history.canUndo}
@@ -1015,6 +1166,7 @@ function RankingStudioInner({ mode, initialBoardId, onClose }: StudioInnerProps)
             type="button"
             onClick={() => {
               hasUserEditedRef.current = true;
+              clearTierDraftState();
               history.redo();
             }}
             disabled={!history.canRedo}
@@ -1130,8 +1282,14 @@ function RankingStudioInner({ mode, initialBoardId, onClose }: StudioInnerProps)
           <div className="flex flex-wrap items-center gap-2">
             <input
               type="text"
-              value={currentBoard.title}
-              onChange={(e) => commitBoard((prev) => ({ ...prev, title: e.target.value }))}
+              value={titleDraft}
+              onChange={(e) => setTitleDraft(e.target.value)}
+              onBlur={commitTitleDraft}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.currentTarget.blur();
+                }
+              }}
               placeholder="榜单标题"
               aria-label="榜单标题"
               className="min-w-[180px] flex-1 rounded-xl border bg-transparent px-3 py-1.5 text-xs font-semibold focus:border-[var(--accent)] focus:outline-none"
@@ -1139,8 +1297,14 @@ function RankingStudioInner({ mode, initialBoardId, onClose }: StudioInnerProps)
             />
             <input
               type="text"
-              value={currentBoard.subtitle ?? ''}
-              onChange={(e) => commitBoard((prev) => ({ ...prev, subtitle: e.target.value }))}
+              value={subtitleDraft}
+              onChange={(e) => setSubtitleDraft(e.target.value)}
+              onBlur={commitSubtitleDraft}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.currentTarget.blur();
+                }
+              }}
               placeholder="副标题（可选）"
               aria-label="榜单副标题"
               className="min-w-[180px] flex-1 rounded-xl border bg-transparent px-3 py-1.5 text-xs focus:border-[var(--accent)] focus:outline-none"
@@ -1241,78 +1405,92 @@ function RankingStudioInner({ mode, initialBoardId, onClose }: StudioInnerProps)
           </div>
 
           <div className="space-y-1.5">
-            {currentBoard.tiers.map((tier, index) => (
-              <div
-                key={tier.id}
-                className="flex flex-wrap items-center gap-2 rounded-xl border px-2.5 py-1.5"
-                style={{ borderColor: 'var(--border-subtle)' }}
-              >
-                <span
-                  className="inline-flex h-6 w-14 shrink-0 items-center justify-center rounded-md text-[11px] font-bold"
-                  style={{ backgroundColor: tier.color, color: tier.textColor ?? '#1F2937' }}
-                >
-                  预览
-                </span>
-                <input
-                  type="text"
-                  value={tier.label}
-                  onChange={(e) => updateTierField(tier.id, { label: e.target.value })}
-                  aria-label={`档位 ${index + 1} 名称`}
-                  className="w-28 rounded-lg border bg-transparent px-2 py-1 text-xs font-medium focus:border-[var(--accent)] focus:outline-none"
+            {currentBoard.tiers.map((tier, index) => {
+              const draft = tierDrafts[tier.id];
+              const displayLabel = draft?.label ?? tier.label;
+              const displayColor = draft?.color ?? tier.color;
+              const displayTextColor = draft?.textColor ?? tier.textColor ?? '#1F2937';
+              return (
+                <div
+                  key={tier.id}
+                  className="flex flex-wrap items-center gap-2 rounded-xl border px-2.5 py-1.5"
                   style={{ borderColor: 'var(--border-subtle)' }}
-                />
-                <label className="inline-flex items-center gap-1 text-[11px]">
-                  <span style={{ color: 'var(--text-secondary)' }}>底色</span>
+                >
+                  <span
+                    className="inline-flex h-6 w-14 shrink-0 items-center justify-center rounded-md text-[11px] font-bold"
+                    style={{ backgroundColor: displayColor, color: displayTextColor }}
+                  >
+                    预览
+                  </span>
                   <input
-                    type="color"
-                    value={tier.color}
-                    onChange={(e) => updateTierField(tier.id, { color: e.target.value })}
-                    className="h-6 w-8 cursor-pointer rounded border-0 bg-transparent p-0"
+                    type="text"
+                    value={displayLabel}
+                    onChange={(e) => stageTierDraft(tier.id, { label: e.target.value }, false)}
+                    onBlur={flushTierDrafts}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.currentTarget.blur();
+                      }
+                    }}
+                    aria-label={`档位 ${index + 1} 名称`}
+                    className="w-28 rounded-lg border bg-transparent px-2 py-1 text-xs font-medium focus:border-[var(--accent)] focus:outline-none"
+                    style={{ borderColor: 'var(--border-subtle)' }}
                   />
-                </label>
-                <label className="inline-flex items-center gap-1 text-[11px]">
-                  <span style={{ color: 'var(--text-secondary)' }}>字色</span>
-                  <input
-                    type="color"
-                    value={tier.textColor ?? '#1F2937'}
-                    onChange={(e) => updateTierField(tier.id, { textColor: e.target.value })}
-                    className="h-6 w-8 cursor-pointer rounded border-0 bg-transparent p-0"
-                  />
-                </label>
+                  <label className="inline-flex items-center gap-1 text-[11px]">
+                    <span style={{ color: 'var(--text-secondary)' }}>底色</span>
+                    <input
+                      type="color"
+                      value={displayColor}
+                      onChange={(e) => stageTierDraft(tier.id, { color: e.target.value }, true)}
+                      onBlur={flushTierDrafts}
+                      className="h-6 w-8 cursor-pointer rounded border-0 bg-transparent p-0"
+                    />
+                  </label>
+                  <label className="inline-flex items-center gap-1 text-[11px]">
+                    <span style={{ color: 'var(--text-secondary)' }}>字色</span>
+                    <input
+                      type="color"
+                      value={displayTextColor}
+                      onChange={(e) => stageTierDraft(tier.id, { textColor: e.target.value }, true)}
+                      onBlur={flushTierDrafts}
+                      className="h-6 w-8 cursor-pointer rounded border-0 bg-transparent p-0"
+                    />
+                  </label>
 
-                <div className="ml-auto flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => moveTier(index, -1)}
-                    disabled={index === 0}
-                    aria-label="上移档位"
-                    className="cursor-pointer rounded-md border p-1 hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-35 dark:hover:bg-white/10"
-                    style={{ borderColor: 'var(--border-subtle)' }}
-                  >
-                    <ArrowUp className="h-3 w-3" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => moveTier(index, 1)}
-                    disabled={index === currentBoard.tiers.length - 1}
-                    aria-label="下移档位"
-                    className="cursor-pointer rounded-md border p-1 hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-35 dark:hover:bg-white/10"
-                    style={{ borderColor: 'var(--border-subtle)' }}
-                  >
-                    <ArrowDown className="h-3 w-3" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => deleteTier(tier.id)}
-                    disabled={currentBoard.tiers.length <= 1}
-                    aria-label="删除档位"
-                    className="cursor-pointer rounded-md border border-rose-500/30 p-1 text-rose-500 hover:bg-rose-500/10 disabled:cursor-not-allowed disabled:opacity-35"
-                  >
-                    <Trash2 className="h-3 w-3" aria-hidden="true" />
-                  </button>
+                  <div className="ml-auto flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => moveTier(index, -1)}
+                      disabled={index === 0}
+                      aria-label="上移档位"
+                      className="cursor-pointer rounded-md border p-1 hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-35 dark:hover:bg-white/10"
+                      style={{ borderColor: 'var(--border-subtle)' }}
+                    >
+                      <ArrowUp className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveTier(index, 1)}
+                      disabled={index === currentBoard.tiers.length - 1}
+                      aria-label="下移档位"
+                      className="cursor-pointer rounded-md border p-1 hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-35 dark:hover:bg-white/10"
+                      style={{ borderColor: 'var(--border-subtle)' }}
+                    >
+                      <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteTier(tier.id)}
+                      disabled={currentBoard.tiers.length <= 1}
+                      aria-label="删除档位"
+                      className="cursor-pointer rounded-md border border-rose-500/30 p-1 text-rose-500 hover:bg-rose-500/10 disabled:cursor-not-allowed disabled:opacity-35"
+                    >
+                      <Trash2 className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -1379,6 +1557,7 @@ function RankingStudioInner({ mode, initialBoardId, onClose }: StudioInnerProps)
         collisionDetection={rankingCollisionDetection}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
+        onDragCancel={() => setActiveDragId(null)}
       >
         <div className="space-y-2.5">
           {currentBoard.tiers.map((tier) => {

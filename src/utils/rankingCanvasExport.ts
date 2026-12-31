@@ -1,5 +1,5 @@
 import type { RankingBoard, RankingItem, RankingTierDef } from '../types/schema';
-import { normalizeBangumiImageUrl } from '../services/bangumi';
+import { normalizeBangumiImageUrl, resolveCoverSrc } from '../services/bangumi';
 import { isSafeImageUrl } from './imageCompress';
 
 /**
@@ -243,15 +243,6 @@ function hashSeed(input: string): number {
 const FALLBACK_BG_LIGHT = ['#ffe4e6', '#e0f2fe', '#fef3c7', '#dcfce7', '#f3e8ff', '#ffedd5'];
 const FALLBACK_BG_DARK = ['#3f1d2e', '#1e3a5f', '#422006', '#14332a', '#2e1b4d', '#431e14'];
 
-function isBangumiHost(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    return parsed.hostname.toLowerCase() === 'lain.bgm.tv';
-  } catch {
-    return false;
-  }
-}
-
 function loadHtmlImage(src: string, timeoutMs: number): Promise<HTMLImageElement> {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
@@ -346,14 +337,11 @@ async function preloadBoardImages(
         return;
       }
 
-      const normalizedUrl = normalizeBangumiImageUrl(rawUrl, 400);
-      const candidateUrls = [normalizedUrl];
-      if (
-        proxyPrefix &&
-        /^https?:\/\//i.test(normalizedUrl) &&
-        !isBangumiHost(normalizedUrl)
-      ) {
-        candidateUrls.push(`${proxyPrefix}${encodeURIComponent(normalizedUrl)}`);
+      const resolvedUrl = resolveCoverSrc(rawUrl, 400, proxyPrefix);
+      const fallbackDirectUrl = normalizeBangumiImageUrl(rawUrl, 400);
+      const candidateUrls = [resolvedUrl];
+      if (fallbackDirectUrl && fallbackDirectUrl !== resolvedUrl) {
+        candidateUrls.push(fallbackDirectUrl);
       }
 
       for (const candidate of candidateUrls) {
@@ -648,7 +636,7 @@ export async function renderRankingBoardToCanvas(
 }
 
 /**
- * 导出排行板为 PNG 长图并触发浏览器下载，下载后立即释放 Blob URL。
+ * 导出排行板为 PNG 长图并触发浏览器下载，下载后延迟释放 Blob URL 以避免部分浏览器中断下载。
  */
 export async function exportRankingBoardAsPng(
   board: RankingBoard,
@@ -681,6 +669,6 @@ export async function exportRankingBoardAsPng(
     if (anchor.parentNode) {
       anchor.parentNode.removeChild(anchor);
     }
-    URL.revokeObjectURL(downloadUrl);
+    globalThis.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
   }
 }

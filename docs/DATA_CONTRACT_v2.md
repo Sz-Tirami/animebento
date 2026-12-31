@@ -1,6 +1,6 @@
 # AnimeBento v1.1 数据契约与跨层接口规范（`DATA_CONTRACT_v2`）
 
-> 本文档是 `d:\animeweb` **v1.1 唯一权威增量与升级契约**，在 [DATA_CONTRACT_v1.md](./DATA_CONTRACT_v1.md) 基础上将数据结构升级为 `schemaVersion: 2`，并保持对旧版 v1 `data.json`、浏览器 v1 草稿及原始 `initial-data.json` 的**100% 无损自动兼容**。
+> 本文档是 **AnimeBento（本仓库）v1.1 唯一权威增量与升级契约**，在 [DATA_CONTRACT_v1.md](./DATA_CONTRACT_v1.md) 基础上将数据结构升级为 `schemaVersion: 2`，并保持对旧版 v1 `data.json`、浏览器 v1 草稿及原始 `initial-data.json` 的**100% 无损自动兼容**。
 > 所有 Milestone（M7–M11）的终端执行代理在动笔前必须先读本文档，**严禁私自新增、重命名、删除契约字段或实现 v1.2 延后项**。
 
 ---

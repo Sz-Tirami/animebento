@@ -4,6 +4,7 @@ import {
   MAX_CANVAS_PIXELS,
   computeRankingBoardLayout,
   computeSafeCanvasScale,
+  exportRankingBoardAsPng,
   renderRankingBoardToCanvas,
   slugifyBoardTitle,
 } from '../src/utils/rankingCanvasExport';
@@ -177,6 +178,146 @@ describe('renderRankingBoardToCanvas', () => {
       URL.createObjectURL = origCreateObjectURL;
       URL.revokeObjectURL = origRevokeObjectURL;
       globalThis.Image = OrigImage;
+    }
+  });
+
+  it('uses resolveCoverSrc for imageProxyPrefix: proxies lain.bgm.tv with direct fallback, preserves non-bgm external URLs, and passes local covers/ through once', async () => {
+    const mockCtx = createMockCanvasContext();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(mockCtx);
+
+    const origCreateObjectURL = URL.createObjectURL;
+    const origRevokeObjectURL = URL.revokeObjectURL;
+    let urlSeq = 0;
+    URL.createObjectURL = vi.fn(() => `blob:proxy-test-${++urlSeq}`);
+    URL.revokeObjectURL = vi.fn();
+
+    const OrigImage = globalThis.Image;
+    class MockImage {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      naturalWidth = 400;
+      naturalHeight = 600;
+      width = 400;
+      height = 600;
+      set src(_value: string) {
+        queueMicrotask(() => {
+          this.onload?.();
+        });
+      }
+    }
+    globalThis.Image = MockImage as unknown as typeof Image;
+
+    try {
+      const board: RankingBoard = createDefaultRankingBoard({
+        id: 'board-proxy-test',
+        title: '反代测试榜',
+        presetType: 'h2l',
+      });
+      board.items = {
+        bgmFallback: {
+          id: 'bgmFallback',
+          label: 'Bangumi 反代回退',
+          coverUrl: 'https://lain.bgm.tv/pic/cover/l/12/34/56.jpg',
+        },
+        ext: {
+          id: 'ext',
+          label: '非 Bangumi 外链',
+          coverUrl: 'https://cdn.example.com/poster.jpg',
+        },
+        local: {
+          id: 'local',
+          label: '本地图包',
+          coverUrl: 'covers/abc123def456.webp',
+        },
+      };
+      board.tiers[0].itemIds = ['bgmFallback', 'ext', 'local'];
+
+      const calledUrls: string[] = [];
+      const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        calledUrls.push(url);
+        if (url === '/api/bgm-img/r/400/pic/cover/l/12/34/56.jpg') {
+          return new Response('proxy error', { status: 502 });
+        }
+        if (url === 'https://lain.bgm.tv/r/400/pic/cover/l/12/34/56.jpg') {
+          return new Response(new Blob(['bgm'], { type: 'image/jpeg' }), { status: 200 });
+        }
+        if (url === 'https://cdn.example.com/poster.jpg') {
+          return new Response('ext fail', { status: 404 });
+        }
+        if (url === 'covers/abc123def456.webp') {
+          return new Response(new Blob(['local'], { type: 'image/webp' }), { status: 200 });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      }) as unknown as typeof fetch;
+
+      await renderRankingBoardToCanvas(board, {
+        fetchImpl,
+        imageProxyPrefix: '/api/bgm-img/',
+      });
+
+      // lain.bgm.tv：先走反代，失败后回退直连
+      expect(calledUrls).toContain('/api/bgm-img/r/400/pic/cover/l/12/34/56.jpg');
+      expect(calledUrls).toContain('https://lain.bgm.tv/r/400/pic/cover/l/12/34/56.jpg');
+      expect(calledUrls.indexOf('/api/bgm-img/r/400/pic/cover/l/12/34/56.jpg')).toBeLessThan(
+        calledUrls.indexOf('https://lain.bgm.tv/r/400/pic/cover/l/12/34/56.jpg'),
+      );
+
+      // 非 Bangumi 外链：绝不能被拼成 /api/bgm-imghttps%3A...
+      expect(calledUrls.filter((u) => u.includes('cdn.example.com'))).toEqual([
+        'https://cdn.example.com/poster.jpg',
+      ]);
+      expect(calledUrls.some((u) => u.includes('https%3A'))).toBe(false);
+
+      // 本地 covers/：原样单候选直通
+      expect(calledUrls.filter((u) => u.includes('covers/'))).toEqual(['covers/abc123def456.webp']);
+      expect(mockCtx.drawImage).toHaveBeenCalledTimes(2);
+    } finally {
+      URL.createObjectURL = origCreateObjectURL;
+      URL.revokeObjectURL = origRevokeObjectURL;
+      globalThis.Image = OrigImage;
+    }
+  });
+});
+
+describe('exportRankingBoardAsPng', () => {
+  it('delays URL.revokeObjectURL via timer instead of revoking synchronously after anchor.click()', async () => {
+    vi.useFakeTimers();
+    const mockCtx = createMockCanvasContext();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(mockCtx);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) => {
+      cb(new Blob(['png'], { type: 'image/png' }));
+    });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    const origCreateObjectURL = URL.createObjectURL;
+    const origRevokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:download-ranking-1');
+    const revokeSpy = vi.fn();
+    URL.revokeObjectURL = revokeSpy;
+
+    try {
+      const board: RankingBoard = createDefaultRankingBoard({
+        id: 'board-download',
+        title: '下载测试榜',
+        presetType: 'h2l',
+      });
+
+      await exportRankingBoardAsPng(board);
+
+      expect(clickSpy).toHaveBeenCalledTimes(1);
+      expect(revokeSpy).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(999);
+      expect(revokeSpy).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(1);
+      expect(revokeSpy).toHaveBeenCalledTimes(1);
+      expect(revokeSpy).toHaveBeenCalledWith('blob:download-ranking-1');
+    } finally {
+      URL.createObjectURL = origCreateObjectURL;
+      URL.revokeObjectURL = origRevokeObjectURL;
+      vi.useRealTimers();
     }
   });
 });

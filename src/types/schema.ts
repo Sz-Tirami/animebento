@@ -218,7 +218,7 @@ export interface AnnualWatchLogEntry {
   season?: string;
   /** 关联站内番剧 ID（必须在 catalog.anime 中存在；孤儿记录在 migrate 中丢弃） */
   animeId: string;
-  /** 评级档位 ID，如 's-plus' / 's' / 'a' / 'b' / 'c'（校验存在性，缺失时回退为首个 tierId 或 's'） */
+  /** 评级档位 ID，如 'tier-s-plus' / 'tier-s' / 'tier-a' / 'tier-b' / 'tier-c'（校验存在性，缺失时回退为首个 tierId 或 's'） */
   tierId: string;
   /** 观后感想/简评（trim <= 500 字） */
   review?: string;

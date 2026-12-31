@@ -397,7 +397,7 @@ function BatchCharacterSourceSession({
   };
 
   const handleSkip = () => {
-    if (autoRunning || !currentEntry || !currentChar) return;
+    if (autoRunning || !currentEntry) return;
     resetDetectState();
 
     setHistory((prev) => [
@@ -405,9 +405,9 @@ function BatchCharacterSourceSession({
       {
         index: currentIndex,
         characterId: currentEntry.id,
-        prevSourceWork: currentChar.sourceWork,
-        prevSourceAnimeId: currentChar.sourceAnimeId,
-        prevBangumiId: currentChar.bangumiId,
+        prevSourceWork: currentChar?.sourceWork,
+        prevSourceAnimeId: currentChar?.sourceAnimeId,
+        prevBangumiId: currentChar?.bangumiId,
         action: 'skipped',
       },
     ]);
@@ -1000,6 +1000,27 @@ function BatchCharacterSourceSession({
                 )}
               </div>
             </div>
+          ) : currentEntry ? (
+            <div
+              role="alert"
+              className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed px-6 py-10 text-center"
+              style={{ borderColor: 'var(--border-subtle)' }}
+            >
+              <p className="text-sm font-semibold">该队列条目已不在站内角色库中</p>
+              <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                可能已在其他操作中被删除（ID：{currentEntry.id}）。可跳过此项继续后续补全。
+              </p>
+              <button
+                type="button"
+                onClick={handleSkip}
+                disabled={autoRunning}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>跳过 / 移除此项</span>
+              </button>
+            </div>
           ) : null}
         </div>
 
@@ -1049,7 +1070,7 @@ function BatchCharacterSourceSession({
               <button
                 type="button"
                 onClick={handleSaveManual}
-                disabled={autoRunning}
+                disabled={autoRunning || !currentChar}
                 className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
                 style={{ backgroundColor: 'var(--accent)' }}
               >

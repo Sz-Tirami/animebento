@@ -110,6 +110,7 @@ export function BangumiSearchPicker({
   const debounceTimerRef = useRef<number | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const immediateSearchRef = useRef(false);
+  const searchSeqRef = useRef(0);
 
   if (kind !== prevKind) {
     setPrevKind(kind);
@@ -132,6 +133,7 @@ export function BangumiSearchPicker({
   const uploadTokenRef = useRef(0);
 
   const cancelPendingSearch = () => {
+    searchSeqRef.current += 1;
     if (debounceTimerRef.current !== null) {
       window.clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = null;
@@ -157,6 +159,7 @@ export function BangumiSearchPicker({
       return;
     }
 
+    const seq = searchSeqRef.current;
     const controller = new AbortController();
     abortControllerRef.current = controller;
     setIsSearching(true);
@@ -164,13 +167,19 @@ export function BangumiSearchPicker({
 
     void searchBangumi(targetCategory, trimmed, controller.signal)
       .then((items) => {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || searchSeqRef.current !== seq) return;
+        if (abortControllerRef.current === controller) {
+          abortControllerRef.current = null;
+        }
         setResults(items);
         setHasSearched(true);
         setIsSearching(false);
       })
       .catch((error: unknown) => {
-        if (isAbortError(error) || controller.signal.aborted) return;
+        if (isAbortError(error) || controller.signal.aborted || searchSeqRef.current !== seq) return;
+        if (abortControllerRef.current === controller) {
+          abortControllerRef.current = null;
+        }
         setResults([]);
         setHasSearched(true);
         setIsSearching(false);
@@ -182,6 +191,7 @@ export function BangumiSearchPicker({
   useEffect(() => {
     return () => {
       uploadTokenRef.current += 1;
+      searchSeqRef.current += 1;
       if (debounceTimerRef.current !== null) {
         window.clearTimeout(debounceTimerRef.current);
         debounceTimerRef.current = null;
@@ -195,13 +205,20 @@ export function BangumiSearchPicker({
 
   // 防抖自动检索（仅在 Bangumi 搜索 tab 激活且有关键词时；切换类型时立即重搜）
   useEffect(() => {
-    if (activeTab !== 'bangumi') return;
+    if (activeTab !== 'bangumi') {
+      cancelPendingSearch();
+      return;
+    }
     const trimmed = keyword.trim();
     if (!trimmed) {
+      cancelPendingSearch();
       immediateSearchRef.current = false;
       return;
     }
 
+    // 取消任何先前由回车手动搜索或旧防抖发起的在途请求
+    cancelPendingSearch();
+    const seq = searchSeqRef.current;
     const controller = new AbortController();
     abortControllerRef.current = controller;
     const delayMs = immediateSearchRef.current ? 0 : DEBOUNCE_MS;
@@ -209,18 +226,27 @@ export function BangumiSearchPicker({
 
     const timer = window.setTimeout(() => {
       debounceTimerRef.current = null;
+      if (controller.signal.aborted || searchSeqRef.current !== seq) return;
       setIsSearching(true);
       setSearchError(null);
 
       void searchBangumi(searchCategory, trimmed, controller.signal)
         .then((items) => {
-          if (controller.signal.aborted) return;
+          if (controller.signal.aborted || searchSeqRef.current !== seq) return;
+          if (abortControllerRef.current === controller) {
+            abortControllerRef.current = null;
+          }
           setResults(items);
           setHasSearched(true);
           setIsSearching(false);
         })
         .catch((error: unknown) => {
-          if (isAbortError(error) || controller.signal.aborted) return;
+          if (isAbortError(error) || controller.signal.aborted || searchSeqRef.current !== seq) {
+            return;
+          }
+          if (abortControllerRef.current === controller) {
+            abortControllerRef.current = null;
+          }
           setResults([]);
           setHasSearched(true);
           setIsSearching(false);
@@ -238,6 +264,7 @@ export function BangumiSearchPicker({
       controller.abort();
       if (abortControllerRef.current === controller) {
         abortControllerRef.current = null;
+        searchSeqRef.current += 1;
       }
     };
   }, [activeTab, searchCategory, keyword]);

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ChevronDown,
@@ -18,6 +18,15 @@ import { isSafeMediaUrl } from '../../utils/imageCompress';
 
 export interface MiniBgmPlayerProps {
   bgm?: BgmConfig;
+}
+
+function isAbortError(error: unknown): boolean {
+  return (
+    (typeof DOMException === 'function' &&
+      error instanceof DOMException &&
+      error.name === 'AbortError') ||
+    (error instanceof Error && error.name === 'AbortError')
+  );
 }
 
 export function normalizeMediaUrl(rawUrl: string): string {
@@ -45,13 +54,50 @@ export function MiniBgmPlayer({ bgm }: MiniBgmPlayerProps) {
   const [isMuted, setIsMuted] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [prevTracksRef, setPrevTracksRef] = useState(bgm?.tracks);
+
+  if (bgm?.tracks !== prevTracksRef) {
+    setPrevTracksRef(bgm?.tracks);
+    if (errorMsg !== null) {
+      setErrorMsg(null);
+    }
+  }
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const mountedRef = useRef(true);
   const playRequestIdRef = useRef(0);
+  const pendingAutoPlayRef = useRef(false);
 
   const resolvedIndex = safeTracks.length === 0 ? 0 : currentIndex % safeTracks.length;
   const currentTrack = safeTracks[resolvedIndex];
+
+  const startPlayback = useCallback((audio: HTMLAudioElement) => {
+    const requestId = ++playRequestIdRef.current;
+    try {
+      const result = audio.play();
+      if (result && typeof result.then === 'function') {
+        void result
+          .then(() => {
+            if (!mountedRef.current || playRequestIdRef.current !== requestId) return;
+            setIsPlaying(true);
+          })
+          .catch((error: unknown) => {
+            if (!mountedRef.current || playRequestIdRef.current !== requestId) return;
+            if (isAbortError(error)) return;
+            setIsPlaying(false);
+            setErrorMsg('音频播放失败，请检查音频地址或稍后重试');
+          });
+      } else if (mountedRef.current && playRequestIdRef.current === requestId) {
+        setIsPlaying(true);
+      }
+    } catch (error: unknown) {
+      if (mountedRef.current && playRequestIdRef.current === requestId) {
+        if (isAbortError(error)) return;
+        setIsPlaying(false);
+        setErrorMsg('音频播放失败，请检查音频地址或稍后重试');
+      }
+    }
+  }, []);
 
   // 组件卸载或被禁用时停止播放并清理音频状态
   useEffect(() => {
@@ -59,11 +105,13 @@ export function MiniBgmPlayer({ bgm }: MiniBgmPlayerProps) {
     const audio = audioRef.current;
     if (!isActive && audio) {
       playRequestIdRef.current += 1;
+      pendingAutoPlayRef.current = false;
       audio.pause();
     }
     return () => {
       mountedRef.current = false;
       playRequestIdRef.current += 1;
+      pendingAutoPlayRef.current = false;
       audio?.pause();
     };
   }, [isActive]);
@@ -75,35 +123,18 @@ export function MiniBgmPlayer({ bgm }: MiniBgmPlayerProps) {
     }
   }, [isMuted]);
 
+  // 在 React 提交新的受控 <audio src={currentTrack.url}> 后再触发自动播放
+  useEffect(() => {
+    if (!isActive || !currentTrack?.url || !pendingAutoPlayRef.current) return;
+    pendingAutoPlayRef.current = false;
+    const audio = audioRef.current;
+    if (!audio) return;
+    startPlayback(audio);
+  }, [isActive, currentTrack?.url, startPlayback]);
+
   if (!isActive || !currentTrack) {
     return null;
   }
-
-  const startPlayback = (audio: HTMLAudioElement) => {
-    const requestId = ++playRequestIdRef.current;
-    try {
-      const result = audio.play();
-      if (result && typeof result.then === 'function') {
-        void result
-          .then(() => {
-            if (!mountedRef.current || playRequestIdRef.current !== requestId) return;
-            setIsPlaying(true);
-          })
-          .catch(() => {
-            if (!mountedRef.current || playRequestIdRef.current !== requestId) return;
-            setIsPlaying(false);
-            setErrorMsg('音频播放失败，请检查音频地址或稍后重试');
-          });
-      } else if (mountedRef.current && playRequestIdRef.current === requestId) {
-        setIsPlaying(true);
-      }
-    } catch {
-      if (mountedRef.current && playRequestIdRef.current === requestId) {
-        setIsPlaying(false);
-        setErrorMsg('音频播放失败，请检查音频地址或稍后重试');
-      }
-    }
-  };
 
   const handleTogglePlay = () => {
     const audio = audioRef.current;
@@ -112,6 +143,7 @@ export function MiniBgmPlayer({ bgm }: MiniBgmPlayerProps) {
 
     if (isPlaying) {
       playRequestIdRef.current += 1;
+      pendingAutoPlayRef.current = false;
       audio.pause();
       setIsPlaying(false);
       return;
@@ -127,22 +159,27 @@ export function MiniBgmPlayer({ bgm }: MiniBgmPlayerProps) {
     setCurrentIndex(index);
 
     const audio = audioRef.current;
-    if (!audio || !nextTrack) return;
+    if (!nextTrack) {
+      pendingAutoPlayRef.current = false;
+      return;
+    }
 
     if (!autoStart) {
-      audio.pause();
+      pendingAutoPlayRef.current = false;
+      audio?.pause();
       setIsPlaying(false);
       return;
     }
 
-    const normalizedUrl = normalizeMediaUrl(nextTrack.url);
-    if (audio.getAttribute('src') !== normalizedUrl) {
-      audio.src = normalizedUrl;
-      if (typeof audio.load === 'function') {
-        audio.load();
-      }
+    if (nextTrack.url !== currentTrack.url) {
+      pendingAutoPlayRef.current = true;
+      return;
     }
-    startPlayback(audio);
+
+    pendingAutoPlayRef.current = false;
+    if (audio) {
+      startPlayback(audio);
+    }
   };
 
   const handlePrev = () => {

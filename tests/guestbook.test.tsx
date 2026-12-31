@@ -315,7 +315,7 @@ describe('GuestbookCard & GuestbookConfigModal (M14)', () => {
     expect(getInjectedExternalScripts()).toHaveLength(0);
   });
 
-  it('shows Chinese fallback error without throwing when Twikoo script fails to load', () => {
+  it('shows Chinese fallback error without throwing when Twikoo script fails to load', async () => {
     seedDraft((draft) => {
       draft.guestbook = {
         enabled: true,
@@ -334,10 +334,12 @@ describe('GuestbookCard & GuestbookConfigModal (M14)', () => {
     expect(script).not.toBeNull();
     fireEvent.error(script!);
 
-    expect(screen.getByRole('alert')).toHaveTextContent(/Twikoo 评论脚本加载失败/i);
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/Twikoo 评论脚本加载失败/i);
+    });
   });
 
-  it('replaces previously failed Twikoo script, isolates mount containers, and avoids stale listener leak (M7)', () => {
+  it('replaces previously failed Twikoo script, isolates mount containers, and avoids stale listener leak (M7)', async () => {
     const staleFailed = document.createElement('script');
     staleFailed.setAttribute('data-animebento-twikoo-script', 'true');
     staleFailed.setAttribute('data-error', 'true');
@@ -366,7 +368,9 @@ describe('GuestbookCard & GuestbookConfigModal (M14)', () => {
     window.twikoo = { init: initMock };
     fireEvent.load(freshScript!);
     expect(freshScript).toHaveAttribute('data-loaded', 'true');
-    expect(initMock).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(initMock).toHaveBeenCalledTimes(1);
+    });
     const firstEl = initMock.mock.calls[0][0].el as HTMLElement;
     expect(firstEl.getAttribute('data-twikoo-instance')).toBe('true');
 
@@ -376,7 +380,9 @@ describe('GuestbookCard & GuestbookConfigModal (M14)', () => {
         <GuestbookCard themeMode="dark" />
       </AppProvider>,
     );
-    expect(initMock).toHaveBeenCalledTimes(2);
+    await waitFor(() => {
+      expect(initMock).toHaveBeenCalledTimes(2);
+    });
     const secondEl = initMock.mock.calls[1][0].el as HTMLElement;
     expect(secondEl).not.toBe(firstEl);
     expect(firstEl.isConnected).toBe(false);

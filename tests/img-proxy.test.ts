@@ -51,6 +51,39 @@ describe('resolveCoverSrc & covers/ safety', () => {
       );
     }
   });
+
+  it('strips query/hash before path whitelist validation so proxied URL passes Edge Proxy', async () => {
+    const dirtyUrl = 'https://lain.bgm.tv/pic/cover/l/12/34/56.jpg?foo=1#bar';
+    const proxied = resolveCoverSrc(dirtyUrl, 400, '/api/bgm-img');
+    expect(proxied).toBe('/api/bgm-img/r/400/pic/cover/l/12/34/56.jpg');
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(new Uint8Array([1, 2, 3]), {
+        status: 200,
+        headers: { 'Content-Type': 'image/jpeg' },
+      }),
+    );
+
+    const res = await onRequest({
+      request: new Request(`https://site.test${proxied}`),
+      params: { path: proxied.replace('/api/bgm-img/', '').split('/') },
+    });
+    expect(res.status).toBe(200);
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'https://lain.bgm.tv/r/400/pic/cover/l/12/34/56.jpg',
+      expect.objectContaining({ method: 'GET', redirect: 'error' }),
+    );
+    fetchSpy.mockRestore();
+
+    // 路径遍历拒绝重写，原样返回
+    const traversal = 'https://lain.bgm.tv/pic/cover/l/12/../secret.jpg?x=1';
+    expect(resolveCoverSrc(traversal, 400, '/api/bgm-img')).toBe(traversal);
+
+    // 含非法字符（非白名单）但无遍历时安全回退直连归一化 URL
+    expect(
+      resolveCoverSrc('https://lain.bgm.tv/pic/cover/l/12/34/a%20b.jpg?x=1#y', 400, '/api/bgm-img'),
+    ).toBe('https://lain.bgm.tv/r/400/pic/cover/l/12/34/a%20b.jpg');
+  });
 });
 
 describe('CoverImage single-shot proxy fallback', () => {
