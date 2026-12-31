@@ -223,7 +223,7 @@ describe('renderBentoPosterToCanvas', () => {
             });
           });
         }
-        return new Response(new Blob(['img-bytes'], { type: 'image/jpeg' }), { status: 200 });
+        return new Response('img-bytes', { status: 200, headers: { 'content-type': 'image/jpeg' } });
       }) as unknown as typeof fetch;
 
       const canvas = await renderBentoPosterToCanvas(data, {
@@ -351,7 +351,7 @@ describe('renderBentoPosterToCanvas', () => {
         if (url === '/api/bgm-img/r/400/pic/cover/l/11/22/fallback.jpg') {
           return new Response('not found', { status: 404 });
         }
-        return new Response(new Blob(['ok'], { type: 'image/webp' }), { status: 200 });
+        return new Response('ok', { status: 200, headers: { 'content-type': 'image/webp' } });
       }) as unknown as typeof fetch;
 
       await renderBentoPosterToCanvas(data, {

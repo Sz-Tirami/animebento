@@ -159,7 +159,7 @@ describe('renderRankingBoardToCanvas', () => {
       const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
         if (url.includes('lain.bgm.tv/r/400/pic/')) {
-          return new Response(new Blob(['fake'], { type: 'image/jpeg' }), { status: 200 });
+          return new Response('fake', { status: 200, headers: { 'content-type': 'image/jpeg' } });
         }
         return new Response('not found', { status: 404 });
       }) as unknown as typeof fetch;
@@ -240,13 +240,13 @@ describe('renderRankingBoardToCanvas', () => {
           return new Response('proxy error', { status: 502 });
         }
         if (url === 'https://lain.bgm.tv/r/400/pic/cover/l/12/34/56.jpg') {
-          return new Response(new Blob(['bgm'], { type: 'image/jpeg' }), { status: 200 });
+          return new Response('bgm', { status: 200, headers: { 'content-type': 'image/jpeg' } });
         }
         if (url === 'https://cdn.example.com/poster.jpg') {
           return new Response('ext fail', { status: 404 });
         }
         if (url === 'covers/abc123def456.webp') {
-          return new Response(new Blob(['local'], { type: 'image/webp' }), { status: 200 });
+          return new Response('local', { status: 200, headers: { 'content-type': 'image/webp' } });
         }
         throw new Error(`Unexpected URL: ${url}`);
       }) as unknown as typeof fetch;
