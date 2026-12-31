@@ -210,6 +210,71 @@ function checkGuestbookReadiness(config?: GuestbookConfig): ReadinessResult {
   return { ready: false, isInvalidUrl: false, reason: '未知留言板服务商' };
 }
 
+const twikooScriptPromises = new Map<string, Promise<void>>();
+
+function loadTwikooScript(src: string): Promise<void> {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return Promise.reject(new Error('Twikoo 评论脚本加载失败（CDN 不可达或被浏览器拦截）。'));
+  }
+  if (window.twikoo && typeof window.twikoo.init === 'function') {
+    return Promise.resolve();
+  }
+  const existingPromise = twikooScriptPromises.get(src);
+  if (existingPromise) {
+    return existingPromise;
+  }
+
+  const staleScript = document.querySelector(
+    `script[${TWIKOO_SCRIPT_ATTR}]`,
+  ) as HTMLScriptElement | null;
+  if (staleScript?.getAttribute('data-loaded') === 'true') {
+    return Promise.resolve();
+  }
+  if (staleScript?.getAttribute('data-error') === 'true') {
+    staleScript.remove();
+  }
+
+  const existing = document.querySelector(
+    `script[${TWIKOO_SCRIPT_ATTR}]`,
+  ) as HTMLScriptElement | null;
+  const script = existing ?? document.createElement('script');
+
+  const promise = new Promise<void>((resolve, reject) => {
+    const cleanupListeners = () => {
+      script.removeEventListener('load', onLoad);
+      script.removeEventListener('error', onError);
+    };
+    const onLoad = () => {
+      cleanupListeners();
+      script.setAttribute('data-loaded', 'true');
+      script.removeAttribute('data-error');
+      twikooScriptPromises.delete(src);
+      resolve();
+    };
+    const onError = () => {
+      cleanupListeners();
+      script.setAttribute('data-error', 'true');
+      script.removeAttribute('data-loaded');
+      script.remove();
+      twikooScriptPromises.delete(src);
+      reject(new Error('Twikoo 评论脚本加载失败（CDN 不可达或被浏览器拦截）。'));
+    };
+
+    script.addEventListener('load', onLoad, { once: true });
+    script.addEventListener('error', onError, { once: true });
+    if (!existing) {
+      script.src = src;
+      script.async = true;
+      script.crossOrigin = 'anonymous';
+      script.setAttribute(TWIKOO_SCRIPT_ATTR, 'true');
+      document.head.appendChild(script);
+    }
+  });
+
+  twikooScriptPromises.set(src, promise);
+  return promise;
+}
+
 function ensureWalineStylesheet(): void {
   if (typeof document === 'undefined') return;
   if (document.querySelector(`link[${WALINE_CSS_ATTR}]`)) return;
@@ -285,7 +350,6 @@ export function GuestbookCard({
     let walineInstance: WalineInstance | null = null;
     let observedScript: HTMLScriptElement | null = null;
     let twikooMountNode: HTMLDivElement | null = null;
-    let handleScriptLoad: (() => void) | null = null;
     let handleScriptError: (() => void) | null = null;
 
     const reportError = (message: string) => {
@@ -355,44 +419,19 @@ export function GuestbookCard({
       if (window.twikoo && typeof window.twikoo.init === 'function') {
         initTwikoo();
       } else {
-        const staleScript = document.querySelector(
-          `script[${TWIKOO_SCRIPT_ATTR}]`,
-        ) as HTMLScriptElement | null;
-        if (staleScript?.getAttribute('data-error') === 'true') {
-          staleScript.remove();
-        }
-        const existing = document.querySelector(
-          `script[${TWIKOO_SCRIPT_ATTR}]`,
-        ) as HTMLScriptElement | null;
-
-        if (existing?.getAttribute('data-loaded') === 'true') {
-          initTwikoo();
-        } else {
-          const script = existing ?? document.createElement('script');
-          observedScript = script;
-          handleScriptLoad = () => {
-            script.setAttribute('data-loaded', 'true');
-            script.removeAttribute('data-error');
-            initTwikoo();
-          };
-          handleScriptError = () => {
-            script.setAttribute('data-error', 'true');
-            script.removeAttribute('data-loaded');
-            if (script.parentNode) {
-              script.parentNode.removeChild(script);
+        void loadTwikooScript(TWIKOO_SCRIPT_URL)
+          .then(() => {
+            if (!cancelled) {
+              initTwikoo();
             }
-            reportError('Twikoo 评论脚本加载失败（CDN 不可达或被浏览器拦截）。');
-          };
-          script.addEventListener('load', handleScriptLoad, { once: true });
-          script.addEventListener('error', handleScriptError, { once: true });
-          if (!existing) {
-            script.src = TWIKOO_SCRIPT_URL;
-            script.async = true;
-            script.crossOrigin = 'anonymous';
-            script.setAttribute(TWIKOO_SCRIPT_ATTR, 'true');
-            document.head.appendChild(script);
-          }
-        }
+          })
+          .catch((error: unknown) => {
+            reportError(
+              error instanceof Error
+                ? error.message
+                : 'Twikoo 评论脚本加载失败（CDN 不可达或被浏览器拦截）。',
+            );
+          });
       }
     } else if (provider === 'giscus') {
       container.replaceChildren();
@@ -431,13 +470,8 @@ export function GuestbookCard({
           // 忽略第三方实例销毁异常
         }
       }
-      if (observedScript) {
-        if (handleScriptLoad) {
-          observedScript.removeEventListener('load', handleScriptLoad);
-        }
-        if (handleScriptError) {
-          observedScript.removeEventListener('error', handleScriptError);
-        }
+      if (observedScript && handleScriptError) {
+        observedScript.removeEventListener('error', handleScriptError);
       }
       if (twikooMountNode && twikooMountNode.parentNode) {
         twikooMountNode.parentNode.removeChild(twikooMountNode);

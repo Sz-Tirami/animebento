@@ -1987,7 +1987,7 @@ export function AnimeTierWallCard({
 
                     {relations.length > 0 && (
                       <div className="space-y-2">
-                        {animeTierWall.tiers.length > 0 && (
+                        {isEditMode && animeTierWall.tiers.length > 0 && (
                           <div className="flex flex-wrap items-center gap-2 text-[11px]">
                             <span style={{ color: 'var(--text-secondary)' }}>快捷加入档位：</span>
                             <select
@@ -2062,37 +2062,39 @@ export function AnimeTierWallCard({
                                     </div>
                                   )}
                                 </div>
-                                <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
-                                  <button
-                                    type="button"
-                                    disabled={inPlan}
-                                    onClick={() => handleAddRelationToPlan(item)}
-                                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-50"
-                                    style={{
-                                      borderColor: 'var(--border-subtle)',
-                                      color: 'var(--text-primary)',
-                                    }}
-                                  >
-                                    <BookmarkPlus className="h-3 w-3" aria-hidden="true" />
-                                    <span>{inPlan ? '已在待看' : '加入待看'}</span>
-                                  </button>
-                                  {targetTier && (
+                                {isEditMode && (
+                                  <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
                                     <button
                                       type="button"
-                                      disabled={inTargetTier}
-                                      onClick={() => handleAddRelationToTier(item, targetTier.id)}
-                                      className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-                                      style={{ backgroundColor: 'var(--accent)' }}
+                                      disabled={inPlan}
+                                      onClick={() => handleAddRelationToPlan(item)}
+                                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-50"
+                                      style={{
+                                        borderColor: 'var(--border-subtle)',
+                                        color: 'var(--text-primary)',
+                                      }}
                                     >
-                                      <Plus className="h-3 w-3" aria-hidden="true" />
-                                      <span>
-                                        {inTargetTier
-                                          ? `已在 ${targetTier.label}`
-                                          : `加入 ${targetTier.label}`}
-                                      </span>
+                                      <BookmarkPlus className="h-3 w-3" aria-hidden="true" />
+                                      <span>{inPlan ? '已在待看' : '加入待看'}</span>
                                     </button>
-                                  )}
-                                </div>
+                                    {targetTier && (
+                                      <button
+                                        type="button"
+                                        disabled={inTargetTier}
+                                        onClick={() => handleAddRelationToTier(item, targetTier.id)}
+                                        className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                                        style={{ backgroundColor: 'var(--accent)' }}
+                                      >
+                                        <Plus className="h-3 w-3" aria-hidden="true" />
+                                        <span>
+                                          {inTargetTier
+                                            ? `已在 ${targetTier.label}`
+                                            : `加入 ${targetTier.label}`}
+                                        </span>
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
                               </li>
                             );
                           })}

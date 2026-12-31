@@ -1,5 +1,6 @@
 const REPO_SLUG_REGEX = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const BASE64_CHUNK_SIZE = 8192;
+const REQUEST_TIMEOUT_MS = 20_000;
 
 export interface GitHubFileLocation {
   repo: string;
@@ -11,6 +12,7 @@ export interface PublishDataToGitHubParams extends GitHubFileLocation {
   token: string;
   jsonContent: string;
   commitMessage?: string;
+  signal?: AbortSignal;
 }
 
 export interface PublishDataToGitHubResult {
@@ -111,7 +113,97 @@ export function buildGitHubEditUrl({
   return `https://github.com/${encodeURIComponent(owner)}/${encodeURIComponent(repoName)}/edit/${encodedBranch}/${encodedPath}`;
 }
 
-function mapGitHubHttpError(status: number, stage: 'GET' | 'PUT'): string {
+interface GitHubErrorPayload {
+  message?: string;
+  errors?: Array<string | { code?: string; message?: string; field?: string }>;
+}
+
+async function readGitHubErrorPayload(res: Response): Promise<GitHubErrorPayload | null> {
+  try {
+    const raw: unknown = await res.json();
+    if (typeof raw !== 'object' || raw === null) return null;
+    const obj = raw as Record<string, unknown>;
+    const message = typeof obj.message === 'string' ? obj.message.trim() : undefined;
+    const errors = Array.isArray(obj.errors) ? (obj.errors as GitHubErrorPayload['errors']) : undefined;
+    return { message, errors };
+  } catch {
+    return null;
+  }
+}
+
+function formatGitHubErrorDetails(payload: GitHubErrorPayload | null): string {
+  if (!payload) return '';
+  const parts: string[] = [];
+  if (payload.message) {
+    parts.push(payload.message);
+  }
+  if (Array.isArray(payload.errors)) {
+    for (const err of payload.errors) {
+      if (typeof err === 'string' && err.trim()) {
+        parts.push(err.trim());
+      } else if (typeof err === 'object' && err !== null) {
+        const desc = [err.field, err.code, err.message]
+          .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+          .join(': ');
+        if (desc) parts.push(desc);
+      }
+    }
+  }
+  return parts.join('；');
+}
+
+function isTooLargeError(payload: GitHubErrorPayload | null): boolean {
+  if (!payload) return false;
+  if (payload.message && /too[\s_-]?large/i.test(payload.message)) return true;
+  if (Array.isArray(payload.errors)) {
+    return payload.errors.some((err) => {
+      if (typeof err === 'string') return /too[\s_-]?large/i.test(err);
+      return (
+        (typeof err?.code === 'string' && err.code.toLowerCase() === 'too_large') ||
+        (typeof err?.message === 'string' && /too[\s_-]?large/i.test(err.message))
+      );
+    });
+  }
+  return false;
+}
+
+function formatRateLimitResetHint(headers: Headers): string {
+  const retryAfter = headers.get('retry-after')?.trim();
+  if (retryAfter && /^\d+$/.test(retryAfter)) {
+    return `请在约 ${retryAfter} 秒后重试。`;
+  }
+  const resetRaw = headers.get('x-ratelimit-reset')?.trim();
+  if (resetRaw && /^\d+$/.test(resetRaw)) {
+    const resetMs = Number(resetRaw) * 1000;
+    if (Number.isFinite(resetMs) && resetMs > 0) {
+      const formatted = new Date(resetMs).toLocaleTimeString('zh-CN', { hour12: false });
+      return `预计重置时间：${formatted}。`;
+    }
+  }
+  return '请稍后再试。';
+}
+
+function mapGitHubHttpError(
+  res: Response,
+  stage: 'GET' | 'PUT',
+  payload: GitHubErrorPayload | null,
+): string {
+  const { status, headers } = res;
+  const remaining = headers.get('x-ratelimit-remaining')?.trim();
+  const message = payload?.message ?? '';
+
+  if (status === 403 && isTooLargeError(payload)) {
+    return '文件体积超过 GitHub Contents API 单文件 1MB 限制（403 too_large）：请先压缩图片、改用外链图片，或将封面放入本地 public/covers/ 目录后再推送。';
+  }
+
+  if (
+    status === 429 ||
+    (status === 403 &&
+      (remaining === '0' || /rate limit|secondary rate limit|abuse detection/i.test(message)))
+  ) {
+    return `GitHub API 请求触发限流（HTTP ${status}）：${formatRateLimitResetHint(headers)}`;
+  }
+
   if (status === 401 || status === 403) {
     return 'GitHub 鉴权失败（401/403）：PAT 无效、已过期，或缺少目标仓库的 Contents: Read and write 权限。';
   }
@@ -121,9 +213,59 @@ function mapGitHubHttpError(status: number, stage: 'GET' | 'PUT'): string {
   if (status === 409) {
     return '提交冲突（409）：远端数据文件已被其他提交更新，请刷新线上版或先导出 JSON 合并后再重试。';
   }
+  if (status === 422) {
+    const detail = formatGitHubErrorDetails(payload);
+    return detail
+      ? `GitHub 拒绝提交（422）：${detail}`
+      : 'GitHub 拒绝提交（422）：请检查分支名、提交信息、文件内容与 sha 参数是否合法。';
+  }
   return stage === 'GET'
     ? `读取远端文件状态失败（HTTP ${status}），请稍后重试。`
     : `推送更新到 GitHub 失败（HTTP ${status}），请稍后重试。`;
+}
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  externalSignal?: AbortSignal,
+): Promise<Response> {
+  const controller = new AbortController();
+  let timedOut = false;
+
+  const onExternalAbort = () => {
+    controller.abort(externalSignal?.reason);
+  };
+
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort(externalSignal.reason);
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, REQUEST_TIMEOUT_MS);
+
+  try {
+    return await fetch(url, {
+      ...init,
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (timedOut) {
+      throw new Error(
+        `请求 GitHub API 超时（超过 ${REQUEST_TIMEOUT_MS / 1000} 秒），请检查网络连接后重试。`,
+        { cause: err },
+      );
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
+  }
 }
 
 function extractOptionalString(obj: unknown, key: string): string | undefined {
@@ -144,6 +286,7 @@ export async function publishDataToGitHub({
   token,
   jsonContent,
   commitMessage = 'chore: update AnimeBento data.json',
+  signal,
 }: PublishDataToGitHubParams): Promise<PublishDataToGitHubResult> {
   const trimmedRepo = repo.trim();
   const trimmedBranch = branch.trim() || 'main';
@@ -175,19 +318,30 @@ export async function publishDataToGitHub({
   let existingSha: string | undefined;
   let isNewFile = false;
 
-  const getRes = await fetch(getUrl, {
-    method: 'GET',
-    headers: authHeaders,
-  });
+  const getRes = await fetchWithTimeout(
+    getUrl,
+    {
+      method: 'GET',
+      headers: authHeaders,
+    },
+    signal,
+  );
 
   if (getRes.status === 404) {
     isNewFile = true;
   } else if (!getRes.ok) {
-    throw new Error(mapGitHubHttpError(getRes.status, 'GET'));
+    const errorPayload = await readGitHubErrorPayload(getRes);
+    throw new Error(mapGitHubHttpError(getRes, 'GET', errorPayload));
   } else {
     const metaPayload: unknown = await getRes.json();
     if (Array.isArray(metaPayload)) {
       throw new Error('目标路径是一个目录而不是文件，请填写如 public/data.json 的文件路径。');
+    }
+    const resourceType = extractOptionalString(metaPayload, 'type');
+    if (resourceType !== 'file') {
+      throw new Error(
+        `目标路径不是普通文件（type=${resourceType ?? 'unknown'}），请填写如 public/data.json 的常规 JSON 文件路径。`,
+      );
     }
     existingSha = extractOptionalString(metaPayload, 'sha');
   }
@@ -201,17 +355,22 @@ export async function publishDataToGitHub({
     putBody.sha = existingSha;
   }
 
-  const putRes = await fetch(apiUrl, {
-    method: 'PUT',
-    headers: {
-      ...authHeaders,
-      'Content-Type': 'application/json',
+  const putRes = await fetchWithTimeout(
+    apiUrl,
+    {
+      method: 'PUT',
+      headers: {
+        ...authHeaders,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(putBody),
     },
-    body: JSON.stringify(putBody),
-  });
+    signal,
+  );
 
   if (!putRes.ok) {
-    throw new Error(mapGitHubHttpError(putRes.status, 'PUT'));
+    const errorPayload = await readGitHubErrorPayload(putRes);
+    throw new Error(mapGitHubHttpError(putRes, 'PUT', errorPayload));
   }
 
   const resultPayload: unknown = await putRes.json();

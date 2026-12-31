@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
@@ -7,9 +8,7 @@ import { TextEncoder } from 'node:util';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
-const INPUT_PATH = path.join(ROOT_DIR, 'initial-data.json');
-const OUTPUT_DATA_PATH = path.join(ROOT_DIR, 'public', 'data.json');
-const OUTPUT_DEMO_PATH = path.join(ROOT_DIR, 'public', 'demo-data.json');
+const DEFAULT_INPUT_PATH = path.join(ROOT_DIR, 'initial-data.json');
 
 const ANIME_TIER_ORDER = ['S++', 'S', 'A', 'B', 'C'];
 const CHARACTER_SECTION_ORDER = ['S++', 'S', 'A', '男主', '女儿'];
@@ -35,6 +34,7 @@ const MODULE_ORDER = [
   'watchStatus',
   'h2lRanking',
   'guestbook',
+  'annualWatchLog',
 ];
 
 const MODULE_DEFAULT_SPANS = {
@@ -45,6 +45,7 @@ const MODULE_DEFAULT_SPANS = {
   characterWall: 'full',
   h2lRanking: 'full',
   guestbook: 'full',
+  annualWatchLog: 'full',
 };
 
 const H2L_PRESET_TIERS = [
@@ -335,11 +336,12 @@ function migrateLegacyInitialData(legacy) {
     theme: { ...DEFAULT_THEME },
     layout: MODULE_ORDER.map((id) => ({
       id,
-      enabled: id !== 'guestbook',
+      enabled: id !== 'guestbook' && id !== 'annualWatchLog',
       span: MODULE_DEFAULT_SPANS[id],
     })),
     catalog,
     annualAnime,
+    annualWatchLogs: [],
     animeTierWall: {
       defaultView: 'poster',
       watchingBadgeLabel: '在看',
@@ -492,7 +494,7 @@ function buildDemoData() {
     theme: { ...DEFAULT_THEME },
     layout: MODULE_ORDER.map((id) => ({
       id,
-      enabled: id !== 'guestbook',
+      enabled: id !== 'guestbook' && id !== 'annualWatchLog',
       span: MODULE_DEFAULT_SPANS[id],
     })),
     catalog,
@@ -501,6 +503,7 @@ function buildDemoData() {
       { year: '2023', animeId: animeIds[0], comment: '年度治愈神作' },
       { year: '2024', animeId: animeIds[5], comment: '地下城美食之旅' },
     ],
+    annualWatchLogs: [],
     animeTierWall: {
       defaultView: 'poster',
       watchingBadgeLabel: '在看',
@@ -523,17 +526,123 @@ function buildDemoData() {
   };
 }
 
-function main() {
-  const rawText = fs.readFileSync(INPUT_PATH, 'utf8');
-  const legacy = JSON.parse(rawText);
-  const fullData = migrateLegacyInitialData(legacy);
-  const demoData = buildDemoData();
+export function parseArgs(argv) {
+  const opts = {
+    input: DEFAULT_INPUT_PATH,
+    inputProvided: false,
+    output: '',
+    demoOnly: false,
+  };
 
-  fs.mkdirSync(path.dirname(OUTPUT_DATA_PATH), { recursive: true });
-  fs.writeFileSync(OUTPUT_DATA_PATH, `${JSON.stringify(fullData, null, 2)}\n`, 'utf8');
-  fs.writeFileSync(OUTPUT_DEMO_PATH, `${JSON.stringify(demoData, null, 2)}\n`, 'utf8');
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--demo-only') {
+      opts.demoOnly = true;
+    } else if (arg === '--input' || arg === '--output') {
+      const value = argv[i + 1];
+      if (!value || value.startsWith('--')) {
+        throw new Error(`${arg} 缺少有效参数值`);
+      }
+      i += 1;
+      if (arg === '--input') {
+        opts.input = path.resolve(process.cwd(), value);
+        opts.inputProvided = true;
+      } else {
+        opts.output = path.resolve(process.cwd(), value);
+      }
+    } else {
+      throw new Error(`未知参数: ${arg}（支持: --input <path>、--output <path>、--demo-only）`);
+    }
+  }
+
+  return opts;
+}
+
+export function writeJsonAtomic(filePath, data) {
+  const dir = path.dirname(filePath);
+  fs.mkdirSync(dir, { recursive: true });
+  const tmpPath = `${filePath}.${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+  try {
+    fs.writeFileSync(tmpPath, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+    fs.renameSync(tmpPath, filePath);
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {
+      // ignore cleanup error
+    }
+    throw err;
+  }
+}
+
+export { buildDemoData, migrateLegacyInitialData };
+
+function main() {
+  const opts = parseArgs(process.argv.slice(2));
+
+  if (opts.demoOnly) {
+    if (!opts.output) {
+      throw new Error(
+        '为避免意外覆盖 public/demo-data.json，使用 --demo-only 时请显式指定输出路径，例如：\n' +
+          '  node scripts/generate-initial-data.mjs --demo-only --output ./demo-data.generated.json',
+      );
+    }
+    const demoData = buildDemoData();
+    writeJsonAtomic(opts.output, demoData);
+    process.stdout.write(
+      `${JSON.stringify(
+        {
+          mode: 'demo-only',
+          output: opts.output,
+          demo: {
+            schemaVersion: demoData.schemaVersion,
+            animeEntities: Object.keys(demoData.catalog.anime).length,
+            characterEntities: Object.keys(demoData.catalog.characters).length,
+            voiceActorEntities: Object.keys(demoData.catalog.voiceActors).length,
+            boards: demoData.rankings.boards.length,
+            annualWatchLogs: demoData.annualWatchLogs.length,
+          },
+        },
+        null,
+        2,
+      )}\n`,
+    );
+    return;
+  }
+
+  if (!fs.existsSync(opts.input)) {
+    throw new Error(
+      `未找到旧版迁移输入文件：${opts.input}\n` +
+        '如果你是 Fork 新用户，无需运行此旧版迁移脚本：可直接打开站点点击「DIY 编辑」修改，' +
+        '或运行以下命令生成一份 v1.3 示范模板到指定路径：\n' +
+        '  node scripts/generate-initial-data.mjs --demo-only --output ./demo-data.generated.json\n' +
+        '如需迁移旧版 initial-data.json，请通过 --input <path> --output <path> 指定输入与输出文件。',
+    );
+  }
+
+  if (!opts.output) {
+    throw new Error(
+      '为保护 public/data.json 与 public/demo-data.json 不被默认覆盖，请显式指定 --output <path>，例如：\n' +
+        '  node scripts/generate-initial-data.mjs --input ./initial-data.json --output ./data.generated.json',
+    );
+  }
+
+  let legacy;
+  try {
+    const rawText = fs.readFileSync(opts.input, 'utf8');
+    legacy = JSON.parse(rawText);
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    throw new Error(`读取或解析输入文件失败（${opts.input}）：${detail}`, { cause: err });
+  }
+
+  const fullData = migrateLegacyInitialData(legacy);
+  writeJsonAtomic(opts.output, fullData);
 
   const summary = {
+    mode: 'migrate',
+    input: opts.input,
+    output: opts.output,
     full: {
       schemaVersion: fullData.schemaVersion,
       animeEntities: Object.keys(fullData.catalog.anime).length,
@@ -543,6 +652,7 @@ function main() {
         fullData.animeTierWall.tiers.map((t) => [t.label, t.entries.length]),
       ),
       annualAnime: fullData.annualAnime.length,
+      annualWatchLogs: fullData.annualWatchLogs.length,
       characterSections: Object.fromEntries(
         fullData.characterWall.sections.map((s) => [s.label, s.entries.length]),
       ),
@@ -550,16 +660,19 @@ function main() {
       planToWatch: fullData.watchStatus.planToWatch.length,
       rankingPool: fullData.rankings.boards[0].poolItemIds.length,
     },
-    demo: {
-      schemaVersion: demoData.schemaVersion,
-      animeEntities: Object.keys(demoData.catalog.anime).length,
-      characterEntities: Object.keys(demoData.catalog.characters).length,
-      voiceActorEntities: Object.keys(demoData.catalog.voiceActors).length,
-      boards: demoData.rankings.boards.length,
-    },
   };
 
   process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
 }
 
-main();
+const isDirectExecution =
+  typeof process.argv[1] === 'string' && path.resolve(process.argv[1]) === __filename;
+
+if (isDirectExecution) {
+  try {
+    main();
+  } catch (err) {
+    process.stderr.write(`[generate-initial-data] ${err instanceof Error ? err.message : String(err)}\n`);
+    process.exitCode = 1;
+  }
+}

@@ -454,10 +454,22 @@ describe('M9 AnimeTierWallCard & CharacterWallCard v1.1', () => {
     const data = createV11Fixture();
     mockFetchWithData(data);
 
+    function EditModeRelationHarness() {
+      const { toggleEditMode } = useAppStore();
+      return (
+        <div>
+          <button type="button" onClick={toggleEditMode}>
+            切换编辑态
+          </button>
+          <AnimeTierWallCard />
+          <WatchStatusCard />
+        </div>
+      );
+    }
+
     render(
       <AppProvider>
-        <AnimeTierWallCard />
-        <WatchStatusCard />
+        <EditModeRelationHarness />
       </AppProvider>,
     );
 
@@ -481,7 +493,14 @@ describe('M9 AnimeTierWallCard & CharacterWallCard v1.1', () => {
       expect(within(dialog).getByText('葬送的芙莉莲 剧场版')).toBeInTheDocument();
     });
 
-    const addPlanBtn = within(dialog).getByRole('button', { name: '加入待看' });
+    // 纯展示态只读门控：隐藏写入操作区，不允许写入待看或档位
+    expect(within(dialog).queryByRole('button', { name: '加入待看' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByLabelText('续作加入目标档位')).not.toBeInTheDocument();
+
+    // 切入编辑态后才暴露写操作
+    fireEvent.click(screen.getByRole('button', { name: '切换编辑态' }));
+
+    const addPlanBtn = await within(dialog).findByRole('button', { name: '加入待看' });
     fireEvent.click(addPlanBtn);
 
     await waitFor(() => {
@@ -536,12 +555,15 @@ describe('M9 AnimeTierWallCard & CharacterWallCard v1.1', () => {
     mockFetchWithData(data);
 
     function SiblingHarness() {
-      const { data: storeData, setAnimeTierWallConfig } = useAppStore();
+      const { data: storeData, setAnimeTierWallConfig, toggleEditMode } = useAppStore();
       const s2 = storeData.catalog.anime['anime-frieren-s2'];
       return (
         <div>
           <div data-testid="s2-cover">{s2?.coverUrl}</div>
           <div data-testid="s2-original">{s2?.originalName}</div>
+          <button type="button" onClick={toggleEditMode}>
+            切换编辑态
+          </button>
           <button
             type="button"
             onClick={() =>
@@ -567,6 +589,9 @@ describe('M9 AnimeTierWallCard & CharacterWallCard v1.1', () => {
     await waitFor(() => {
       expect(screen.getByText('葬送的芙莉莲')).toBeInTheDocument();
     });
+
+    // 进入编辑态后再测试续作写入不覆盖自定义封面/原名
+    fireEvent.click(screen.getByRole('button', { name: '切换编辑态' }));
 
     const tierWall = document.querySelector('[data-module="animeTierWall"]') as HTMLElement;
     fireEvent.click(within(tierWall).getByRole('button', { name: /葬送的芙莉莲/ }));

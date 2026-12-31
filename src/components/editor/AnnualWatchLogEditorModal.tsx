@@ -99,6 +99,12 @@ function AnnualWatchLogEditorSession({
   const [reviewInput, setReviewInput] = useState<string>('');
   const [formError, setFormError] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState<boolean>(false);
+  const [pendingAnime, setPendingAnime] = useState<Record<string, AnimeEntity>>({});
+
+  const effectiveCatalogAnime = useMemo(
+    () => ({ ...catalogAnime, ...pendingAnime }),
+    [catalogAnime, pendingAnime],
+  );
 
   const pickerEscapeId = useId();
   useEffect(() => {
@@ -120,7 +126,7 @@ function AnnualWatchLogEditorSession({
 
   const animeOptions = useMemo(() => {
     const q = animeFilter.trim().toLowerCase();
-    return Object.values(catalogAnime)
+    return Object.values(effectiveCatalogAnime)
       .filter((anime) => {
         if (!q) return true;
         if (anime.id === animeIdInput) return true;
@@ -129,7 +135,7 @@ function AnnualWatchLogEditorSession({
         return Boolean(anime.aliases?.some((alias) => alias.toLowerCase().includes(q)));
       })
       .sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN'));
-  }, [catalogAnime, animeFilter, animeIdInput]);
+  }, [effectiveCatalogAnime, animeFilter, animeIdInput]);
 
   const filteredLogs = useMemo(
     () => (filterYear === 'ALL' ? logs : logs.filter((entry) => entry.year === filterYear)),
@@ -142,6 +148,7 @@ function AnnualWatchLogEditorSession({
     setPickerOpen(false);
     setFormError(null);
     setAnimeFilter('');
+    setPendingAnime({});
   };
 
   const openCreateForm = () => {
@@ -177,53 +184,42 @@ function AnnualWatchLogEditorSession({
       return;
     }
 
-    const existing = Object.values(catalogAnime).find(
+    const existing = Object.values(effectiveCatalogAnime).find(
       (item) =>
         (payload.bangumiId !== undefined && item.bangumiId === payload.bangumiId) ||
         item.name.trim().toLowerCase() === pickedName.toLowerCase(),
     );
 
-    const targetId = existing?.id ?? makeUniqueAnimeId(catalogAnime, pickedName);
+    const targetId = existing?.id ?? makeUniqueAnimeId(effectiveCatalogAnime, pickedName);
+    const prevEntity = effectiveCatalogAnime[targetId];
+    const nextEntity: AnimeEntity = prevEntity
+      ? {
+          ...prevEntity,
+          ...(!prevEntity.coverUrl?.trim() && payload.coverUrl.trim()
+            ? { coverUrl: payload.coverUrl.trim() }
+            : {}),
+          ...(prevEntity.bangumiId === undefined && payload.bangumiId !== undefined
+            ? { bangumiId: payload.bangumiId }
+            : {}),
+          ...(!prevEntity.originalName?.trim() && payload.originalName?.trim()
+            ? { originalName: payload.originalName.trim() }
+            : {}),
+          ...(prevEntity.year === undefined && payload.year !== undefined
+            ? { year: payload.year }
+            : {}),
+        }
+      : {
+          id: targetId,
+          kind: 'anime',
+          name: pickedName,
+          ...(payload.originalName?.trim() ? { originalName: payload.originalName.trim() } : {}),
+          ...(payload.coverUrl.trim() ? { coverUrl: payload.coverUrl.trim() } : {}),
+          ...(payload.bangumiId !== undefined ? { bangumiId: payload.bangumiId } : {}),
+          ...(payload.year !== undefined ? { year: payload.year } : {}),
+        };
 
-    updateData((prev) => {
-      const prevEntity = prev.catalog.anime[targetId];
-      const nextEntity: AnimeEntity = prevEntity
-        ? {
-            ...prevEntity,
-            ...(!prevEntity.coverUrl?.trim() && payload.coverUrl.trim()
-              ? { coverUrl: payload.coverUrl.trim() }
-              : {}),
-            ...(prevEntity.bangumiId === undefined && payload.bangumiId !== undefined
-              ? { bangumiId: payload.bangumiId }
-              : {}),
-            ...(!prevEntity.originalName?.trim() && payload.originalName?.trim()
-              ? { originalName: payload.originalName.trim() }
-              : {}),
-            ...(prevEntity.year === undefined && payload.year !== undefined
-              ? { year: payload.year }
-              : {}),
-          }
-        : {
-            id: targetId,
-            kind: 'anime',
-            name: pickedName,
-            ...(payload.originalName?.trim() ? { originalName: payload.originalName.trim() } : {}),
-            ...(payload.coverUrl.trim() ? { coverUrl: payload.coverUrl.trim() } : {}),
-            ...(payload.bangumiId !== undefined ? { bangumiId: payload.bangumiId } : {}),
-            ...(payload.year !== undefined ? { year: payload.year } : {}),
-          };
-      return {
-        ...prev,
-        catalog: {
-          ...prev.catalog,
-          anime: {
-            ...prev.catalog.anime,
-            [targetId]: nextEntity,
-          },
-        },
-      };
-    });
-
+    // 仅暂存至本地 pendingAnime，用户点击「保存」时才原子写入 catalog.anime 与 annualWatchLogs
+    setPendingAnime((prev) => ({ ...prev, [targetId]: nextEntity }));
     setAnimeIdInput(targetId);
     setAnimeFilter('');
     setFormError(null);
@@ -236,7 +232,7 @@ function AnnualWatchLogEditorSession({
       setFormError('年份格式必须为 4 位数字（例如 2027）');
       return;
     }
-    if (!animeIdInput || !Object.prototype.hasOwnProperty.call(catalogAnime, animeIdInput)) {
+    if (!animeIdInput || !Object.prototype.hasOwnProperty.call(effectiveCatalogAnime, animeIdInput)) {
       setFormError('请选择或搜索入库一部站内番剧');
       return;
     }
@@ -253,11 +249,35 @@ function AnnualWatchLogEditorSession({
       ...(cleanReview ? { review: cleanReview } : {}),
     };
 
-    const nextLogs = editingId
-      ? logs.map((item) => (item.id === editingId ? nextEntry : item))
-      : [...logs, nextEntry];
+    const stagedEntity = Object.prototype.hasOwnProperty.call(pendingAnime, animeIdInput)
+      ? pendingAnime[animeIdInput]
+      : undefined;
 
-    updateAnnualWatchLogs(nextLogs);
+    if (stagedEntity) {
+      updateData((prev) => {
+        const prevLogs = prev.annualWatchLogs ?? [];
+        const nextLogs = editingId
+          ? prevLogs.map((item) => (item.id === editingId ? nextEntry : item))
+          : [...prevLogs, nextEntry];
+        return {
+          ...prev,
+          catalog: {
+            ...prev.catalog,
+            anime: {
+              ...prev.catalog.anime,
+              [stagedEntity.id]: stagedEntity,
+            },
+          },
+          annualWatchLogs: nextLogs,
+        };
+      });
+    } else {
+      const nextLogs = editingId
+        ? logs.map((item) => (item.id === editingId ? nextEntry : item))
+        : [...logs, nextEntry];
+      updateAnnualWatchLogs(nextLogs);
+    }
+
     setFilterYear((prev) => (prev === 'ALL' ? 'ALL' : cleanYear));
     resetForm();
   };
@@ -270,7 +290,7 @@ function AnnualWatchLogEditorSession({
     }
   };
 
-  const selectedAnime = animeIdInput ? catalogAnime[animeIdInput] : undefined;
+  const selectedAnime = animeIdInput ? effectiveCatalogAnime[animeIdInput] : undefined;
   const seasonLength = Array.from(seasonInput).length;
   const reviewLength = Array.from(reviewInput).length;
 

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import type { GuestbookConfig, GuestbookProvider } from '../../types/schema';
-import { DEFAULT_GUESTBOOK } from '../../data/defaults';
+import { DEFAULT_GUESTBOOK, DEFAULT_LAYOUT } from '../../data/defaults';
 import { useAppStore } from '../../store/useAppStore';
 import {
   isSafeHttpsUrl,
@@ -111,6 +111,35 @@ function GuestbookConfigSession({ onClose }: { onClose: () => void }) {
     const trimmedCategory = giscusCategory.trim();
     const trimmedCategoryId = giscusCategoryId.trim();
 
+    if (enabled) {
+      if (provider === 'none') {
+        setSubmitError('开启留言板时请选择一个评论服务商（Waline / Twikoo / Giscus）');
+        return;
+      }
+      if (provider === 'waline' && !trimmedServerUrl) {
+        setSubmitError('开启 Waline 留言板时请填写服务端地址（serverURL）');
+        return;
+      }
+      if (provider === 'twikoo' && !trimmedServerUrl) {
+        setSubmitError('开启 Twikoo 留言板时请填写 envId 或服务端地址');
+        return;
+      }
+      if (provider === 'giscus') {
+        if (!trimmedRepo) {
+          setSubmitError('开启 Giscus 留言板时请填写 GitHub 仓库（repo）');
+          return;
+        }
+        if (!trimmedRepoId) {
+          setSubmitError('开启 Giscus 留言板时请填写仓库 ID（repoId）');
+          return;
+        }
+        if (!trimmedCategoryId) {
+          setSubmitError('开启 Giscus 留言板时请填写分类 ID（categoryId）');
+          return;
+        }
+      }
+    }
+
     const nextConfig: GuestbookConfig = {
       enabled,
       provider,
@@ -133,16 +162,20 @@ function GuestbookConfigSession({ onClose }: { onClose: () => void }) {
     setSubmitError(null);
     updateData((prev) => {
       const shouldShowInLayout = enabled && syncLayoutVisible;
-      const nextLayout =
-        shouldShowInLayout
+      const hasGuestbookEntry = prev.layout.some((entry) => entry.id === 'guestbook');
+      const defaultSpan =
+        DEFAULT_LAYOUT.find((entry) => entry.id === 'guestbook')?.span ?? 'full';
+      const nextLayout = shouldShowInLayout
+        ? hasGuestbookEntry
           ? prev.layout.map((entry) =>
               entry.id === 'guestbook' ? { ...entry, enabled: true } : entry,
             )
-          : !enabled
-            ? prev.layout.map((entry) =>
-                entry.id === 'guestbook' ? { ...entry, enabled: false } : entry,
-              )
-            : prev.layout;
+          : [...prev.layout, { id: 'guestbook' as const, enabled: true, span: defaultSpan }]
+        : !enabled
+          ? prev.layout.map((entry) =>
+              entry.id === 'guestbook' ? { ...entry, enabled: false } : entry,
+            )
+          : prev.layout;
 
       return {
         ...prev,
@@ -216,7 +249,10 @@ function GuestbookConfigSession({ onClose }: { onClose: () => void }) {
           <input
             type="checkbox"
             checked={enabled}
-            onChange={(event) => setEnabled(event.target.checked)}
+            onChange={(event) => {
+              setEnabled(event.target.checked);
+              setSubmitError(null);
+            }}
             className="h-4 w-4 cursor-pointer accent-[var(--accent)]"
           />
         </label>
@@ -325,8 +361,8 @@ function GuestbookConfigSession({ onClose }: { onClose: () => void }) {
             <div className="space-y-1">
               <label htmlFor="guestbook-server-url" className="font-medium">
                 {provider === 'waline'
-                  ? 'Waline 服务端地址（serverURL）'
-                  : 'Twikoo envId / 服务端地址'}
+                  ? `Waline 服务端地址（serverURL）${enabled ? ' *' : ''}`
+                  : `Twikoo envId / 服务端地址${enabled ? ' *' : ''}`}
               </label>
               <input
                 id="guestbook-server-url"
@@ -405,6 +441,11 @@ function GuestbookConfigSession({ onClose }: { onClose: () => void }) {
                 <p>
                   管理员密码与 Token 仅在服务端后台保管，绝不写入本配置或 <code>data.json</code>。
                 </p>
+                <p>
+                  图片上传说明（v1.3.1）：访客选择 <code>&lt;= 5MB</code> 原图后会在浏览器端自动渐进压缩为{' '}
+                  <code>&lt;= 48KB</code> 内联 DataURL（小体积 GIF <code>&lt;= 34KB</code> 直通保留动图），以适配默认 64KB{' '}
+                  <code>TEXT</code> 评论列。
+                </p>
               </div>
             )}
           </div>
@@ -448,7 +489,10 @@ function GuestbookConfigSession({ onClose }: { onClose: () => void }) {
                 id="guestbook-giscus-repo-id"
                 type="text"
                 value={giscusRepoId}
-                onChange={(event) => setGiscusRepoId(event.target.value)}
+                onChange={(event) => {
+                  setGiscusRepoId(event.target.value);
+                  setSubmitError(null);
+                }}
                 placeholder="R_kgDO..."
                 className="w-full rounded-xl border px-3 py-2 text-xs outline-none focus:border-[var(--accent)]"
                 style={{
@@ -486,7 +530,10 @@ function GuestbookConfigSession({ onClose }: { onClose: () => void }) {
                 id="guestbook-giscus-category-id"
                 type="text"
                 value={giscusCategoryId}
-                onChange={(event) => setGiscusCategoryId(event.target.value)}
+                onChange={(event) => {
+                  setGiscusCategoryId(event.target.value);
+                  setSubmitError(null);
+                }}
                 placeholder="DIC_kwDO..."
                 className="w-full rounded-xl border px-3 py-2 text-xs outline-none focus:border-[var(--accent)]"
                 style={{

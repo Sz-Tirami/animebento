@@ -18,6 +18,7 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import { serializeAnimeBentoData } from '../../data/migrate';
+import { sanitizeImageProxyPrefix } from '../../utils/imageCompress';
 import { useAppStore } from '../../store/useAppStore';
 import {
   clearGitHubPat,
@@ -56,13 +57,23 @@ function PublishModalSession({ onClose }: { onClose: () => void }) {
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const copiedTimerRef = useRef<number | null>(null);
+  const isMountedRef = useRef(true);
+  const pushAbortRef = useRef<AbortController | null>(null);
   const [isLoadingDemo, setIsLoadingDemo] = useState(false);
+  const [isDiscarding, setIsDiscarding] = useState(false);
+  const [proxyError, setProxyError] = useState<string | null>(null);
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       if (copiedTimerRef.current !== null) {
         window.clearTimeout(copiedTimerRef.current);
         copiedTimerRef.current = null;
+      }
+      if (pushAbortRef.current) {
+        pushAbortRef.current.abort();
+        pushAbortRef.current = null;
       }
     };
   }, []);
@@ -73,28 +84,35 @@ function PublishModalSession({ onClose }: { onClose: () => void }) {
   const externalRepo = data.meta.githubRepo ?? '';
   const externalBranch = data.meta.githubBranch || 'main';
   const externalFilePath = data.meta.dataFilePath || 'public/data.json';
+  const externalProxyPrefix = data.meta.imageProxyPrefix ?? '';
   const [repoInput, setRepoInput] = useState(externalRepo);
   const [branchInput, setBranchInput] = useState(externalBranch);
   const [filePathInput, setFilePathInput] = useState(externalFilePath);
+  const [proxyInput, setProxyInput] = useState(externalProxyPrefix);
   const [prevExternalMeta, setPrevExternalMeta] = useState({
     repo: externalRepo,
     branch: externalBranch,
     filePath: externalFilePath,
+    proxyPrefix: externalProxyPrefix,
   });
 
   if (
     externalRepo !== prevExternalMeta.repo ||
     externalBranch !== prevExternalMeta.branch ||
-    externalFilePath !== prevExternalMeta.filePath
+    externalFilePath !== prevExternalMeta.filePath ||
+    externalProxyPrefix !== prevExternalMeta.proxyPrefix
   ) {
     setPrevExternalMeta({
       repo: externalRepo,
       branch: externalBranch,
       filePath: externalFilePath,
+      proxyPrefix: externalProxyPrefix,
     });
     setRepoInput(externalRepo);
     setBranchInput(externalBranch);
     setFilePathInput(externalFilePath);
+    setProxyInput(externalProxyPrefix);
+    setProxyError(null);
   }
   const [commitMessage, setCommitMessage] = useState('chore: update AnimeBento data.json');
   const [isPushing, setIsPushing] = useState(false);
@@ -138,6 +156,7 @@ function PublishModalSession({ onClose }: { onClose: () => void }) {
         document.execCommand('copy');
         document.body.removeChild(textarea);
       }
+      if (!isMountedRef.current) return;
       setCopied(true);
       setNotice({ kind: 'ok', text: '已复制完整 data.json 到剪贴板。' });
       if (copiedTimerRef.current !== null) {
@@ -145,9 +164,12 @@ function PublishModalSession({ onClose }: { onClose: () => void }) {
       }
       copiedTimerRef.current = window.setTimeout(() => {
         copiedTimerRef.current = null;
-        setCopied(false);
+        if (isMountedRef.current) {
+          setCopied(false);
+        }
       }, 1800);
     } catch {
+      if (!isMountedRef.current) return;
       setNotice({ kind: 'error', text: '复制失败，请使用「下载 data.json」按钮导出。' });
     }
   };
@@ -155,10 +177,11 @@ function PublishModalSession({ onClose }: { onClose: () => void }) {
   const handleImportFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file) return;
+    if (!file || isPushing) return;
 
     try {
       const text = await file.text();
+      if (!isMountedRef.current) return;
       const parsed: unknown = JSON.parse(text);
       const res = importData(parsed);
       if (res.ok) {
@@ -170,6 +193,7 @@ function PublishModalSession({ onClose }: { onClose: () => void }) {
         setNotice({ kind: 'error', text: `导入失败：${res.error}` });
       }
     } catch (error) {
+      if (!isMountedRef.current) return;
       setNotice({
         kind: 'error',
         text: error instanceof Error ? `JSON 解析失败：${error.message}` : 'JSON 文件解析失败。',
@@ -178,20 +202,83 @@ function PublishModalSession({ onClose }: { onClose: () => void }) {
   };
 
   const handleLoadDemo = async () => {
+    if (isPushing) return;
     setIsLoadingDemo(true);
     setNotice(null);
-    const res = await loadDemoData();
-    setIsLoadingDemo(false);
-    if (res.ok) {
-      setNotice({ kind: 'ok', text: '已加载精简示范数据 demo-data.json 到本地草稿。' });
-    } else {
-      setNotice({ kind: 'error', text: res.error });
+    try {
+      const res = await loadDemoData();
+      if (!isMountedRef.current) return;
+      if (res.ok) {
+        setNotice({ kind: 'ok', text: '已加载精简示范数据 demo-data.json 到本地草稿。' });
+      } else {
+        setNotice({ kind: 'error', text: res.error });
+      }
+    } catch (error) {
+      if (!isMountedRef.current) return;
+      setNotice({
+        kind: 'error',
+        text: error instanceof Error ? `加载示范数据失败：${error.message}` : '加载示范数据失败。',
+      });
+    } finally {
+      if (isMountedRef.current) {
+        setIsLoadingDemo(false);
+      }
     }
   };
 
-  const handleDiscardDraft = () => {
-    discardDraft();
-    setNotice({ kind: 'ok', text: '已放弃本地草稿并还原为线上版本。' });
+  const handleDiscardDraft = async () => {
+    if (isPushing) return;
+    setIsDiscarding(true);
+    try {
+      const res = await discardDraft();
+      if (!isMountedRef.current) return;
+      if (res.ok) {
+        setNotice({ kind: 'ok', text: '已放弃本地草稿并还原为线上版本。' });
+      } else {
+        setNotice({ kind: 'error', text: res.error });
+      }
+    } finally {
+      if (isMountedRef.current) {
+        setIsDiscarding(false);
+      }
+    }
+  };
+
+  const commitImageProxyPrefix = (rawValue: string) => {
+    if (isPushing) return;
+    const trimmed = rawValue.trim();
+    if (!trimmed) {
+      setProxyError(null);
+      setProxyInput('');
+      if (data.meta.imageProxyPrefix !== undefined) {
+        updateData((prev) => ({
+          ...prev,
+          meta: {
+            ...prev.meta,
+            imageProxyPrefix: undefined,
+          },
+        }));
+      }
+      return;
+    }
+
+    const sanitized = sanitizeImageProxyPrefix(trimmed);
+    if (!sanitized) {
+      setProxyError('反代前缀格式无效：请填写以 / 开头的安全相对路径或 https:// 地址。');
+      return;
+    }
+
+    setProxyError(null);
+    setProxyInput(sanitized);
+    if (data.meta.imageProxyPrefix !== sanitized) {
+      updateData((prev) => ({
+        ...prev,
+        meta: {
+          ...prev.meta,
+          imageProxyPrefix: sanitized,
+        },
+      }));
+    }
   };
 
   const handlePatChange = (nextValue: string) => {
@@ -259,10 +346,11 @@ function PublishModalSession({ onClose }: { onClose: () => void }) {
       return;
     }
 
+    const prePushData = data;
     const nextData = {
-      ...data,
+      ...prePushData,
       meta: {
-        ...data.meta,
+        ...prePushData.meta,
         githubRepo: repo,
         githubBranch: branch,
         dataFilePath: filePath,
@@ -270,6 +358,8 @@ function PublishModalSession({ onClose }: { onClose: () => void }) {
     };
     const jsonToPush = serializeAnimeBentoData(nextData);
 
+    const controller = new AbortController();
+    pushAbortRef.current = controller;
     setIsPushing(true);
     try {
       const result = await publishDataToGitHub({
@@ -279,29 +369,41 @@ function PublishModalSession({ onClose }: { onClose: () => void }) {
         token,
         jsonContent: jsonToPush,
         commitMessage,
+        signal: controller.signal,
       });
-      markPublished(nextData);
+      if (!isMountedRef.current || controller.signal.aborted) return;
+      const outcome = markPublished(nextData, prePushData);
       setPushResult({
         kind: 'ok',
-        text: result.created
-          ? '首次创建并推送 data.json 成功！等待 GitHub Pages 自动部署生效。'
-          : '已成功更新远端 data.json！等待 GitHub Pages 自动部署生效。',
+        text: outcome.keptNewDraft
+          ? '已提交推送快照至 GitHub，但检测到推送期间有新编辑，已保留最新本地草稿。'
+          : result.created
+            ? '首次创建并推送 data.json 成功！等待 GitHub Pages 自动部署生效。'
+            : '已成功更新远端 data.json！等待 GitHub Pages 自动部署生效。',
         commitUrl: result.commitUrl,
       });
     } catch (error) {
+      if (!isMountedRef.current || controller.signal.aborted) return;
       setPushResult({
         kind: 'error',
         text: error instanceof Error ? error.message : '推送失败，请稍后重试。',
       });
     } finally {
-      setIsPushing(false);
+      if (pushAbortRef.current === controller) {
+        pushAbortRef.current = null;
+      }
+      if (isMountedRef.current) {
+        setIsPushing(false);
+      }
     }
   };
 
   return (
     <ModalShell
       open
-      onClose={onClose}
+      onClose={() => {
+        if (!isPushing) onClose();
+      }}
       title="导出、导入与发布"
       subtitle="纯静态方案：默认零密钥下载 data.json，也可选用会话级 PAT 直推仓库"
       maxWidthClassName="max-w-2xl"
@@ -384,7 +486,9 @@ function PublishModalSession({ onClose }: { onClose: () => void }) {
             </button>
 
             <label
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 font-semibold transition-opacity hover:opacity-85"
+              className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 font-semibold transition-opacity ${
+                isPushing ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:opacity-85'
+              }`}
               style={{
                 borderColor: 'var(--border-subtle)',
                 color: 'var(--text-primary)',
@@ -396,6 +500,7 @@ function PublishModalSession({ onClose }: { onClose: () => void }) {
                 type="file"
                 accept=".json,application/json"
                 aria-label="导入 JSON 文件"
+                disabled={isPushing}
                 onChange={(event) => void handleImportFile(event)}
                 className="sr-only"
               />
@@ -403,9 +508,9 @@ function PublishModalSession({ onClose }: { onClose: () => void }) {
 
             <button
               type="button"
-              disabled={isLoadingDemo}
+              disabled={isLoadingDemo || isPushing}
               onClick={() => void handleLoadDemo()}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 font-medium transition-opacity hover:opacity-85 disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 font-medium transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-50"
               style={{
                 borderColor: 'var(--border-subtle)',
                 color: 'var(--text-primary)',
@@ -422,8 +527,9 @@ function PublishModalSession({ onClose }: { onClose: () => void }) {
             {hasDraft && (
               <button
                 type="button"
-                onClick={handleDiscardDraft}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 font-medium text-rose-500 transition-opacity hover:opacity-85"
+                disabled={isPushing || isDiscarding}
+                onClick={() => void handleDiscardDraft()}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 font-medium text-rose-500 transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-50"
                 style={{ borderColor: 'rgba(244, 63, 94, 0.35)' }}
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -464,15 +570,58 @@ function PublishModalSession({ onClose }: { onClose: () => void }) {
             </span>
             <input
               type="checkbox"
+              disabled={isPushing}
               checked={Boolean(data.meta.hideEditButton)}
               onChange={(event) => handleToggleHideEditButton(event.target.checked)}
               aria-label="展示锁定模式（对访客隐藏编辑入口）"
-              className="h-4 w-4 cursor-pointer accent-[var(--accent)]"
+              className="h-4 w-4 cursor-pointer accent-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-50"
             />
           </label>
           <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
             开启后访客顶栏将隐藏「DIY 编辑模式」与「导出 / 发布」按钮；站长随时可通过网址后追加 ?edit=1 或快捷键 Ctrl+Shift+E（Mac Cmd+Shift+E）重新进入编辑模式。修改后记得下载或直推 data.json 生效。
           </p>
+
+          <div
+            className="space-y-1.5 border-t pt-3"
+            style={{ borderColor: 'var(--border-subtle)' }}
+          >
+            <label htmlFor="bgm-img-proxy-input" className="block font-semibold">
+              Bangumi 图片反代前缀（可选）
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="bgm-img-proxy-input"
+                type="text"
+                disabled={isPushing}
+                value={proxyInput}
+                onChange={(event) => {
+                  setProxyInput(event.target.value);
+                  if (proxyError) setProxyError(null);
+                }}
+                onBlur={() => commitImageProxyPrefix(proxyInput)}
+                placeholder="留空禁用，或填入 /api/bgm-img"
+                className="min-w-0 flex-1 rounded-xl border bg-transparent px-3 py-1.5 font-mono text-xs focus:border-[var(--accent)] focus:outline-none disabled:opacity-50"
+                style={{ borderColor: 'var(--border-subtle)' }}
+              />
+              <button
+                type="button"
+                disabled={isPushing}
+                onClick={() => commitImageProxyPrefix('/api/bgm-img')}
+                className="inline-flex shrink-0 cursor-pointer items-center rounded-xl border px-3 py-1.5 font-medium transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-50"
+                style={{ borderColor: 'var(--border-subtle)' }}
+              >
+                填入 /api/bgm-img
+              </button>
+            </div>
+            {proxyError && (
+              <p role="alert" className="text-[11px] text-rose-500">
+                {proxyError}
+              </p>
+            )}
+            <p className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+              仅代理 <code className="font-mono">lain.bgm.tv</code> 封面；留空禁用。
+            </p>
+          </div>
         </section>
 
         {/* 可选进阶通道：默认折叠 accordion */}

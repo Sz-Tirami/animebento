@@ -100,6 +100,16 @@ const MAX_SESSION_CACHE_ENTRIES = 60;
 const MAX_SUBJECT_TAGS = 12;
 
 const LAIN_BGM_PIC_RE = /^https?:\/\/lain\.bgm\.tv\/(?:r\/\d+\/)?pic\/(.+)$/i;
+const SAFE_BGM_PIC_PATH_RE = /^[a-zA-Z0-9._\-/]+$/;
+
+function stripQueryAndHash(path: string): string {
+  return path.replace(/[?#].*$/, '');
+}
+
+function isSafeBgmPicPath(picPath: string): boolean {
+  if (!picPath || !SAFE_BGM_PIC_PATH_RE.test(picPath)) return false;
+  return !picPath.split('/').some((seg) => seg === '' || seg === '.' || seg === '..');
+}
 
 const YEAR_TAG_RE = /^\d{4}(\.\d+)?年?$/;
 const YEAR_MONTH_TAG_RE = /^\d{4}年\d{1,2}月(番)?$/;
@@ -185,7 +195,9 @@ export function normalizeBangumiImageUrl(
   if (!trimmed) return '';
   const match = trimmed.match(LAIN_BGM_PIC_RE);
   if (match) {
-    return `https://lain.bgm.tv/r/${width}/pic/${match[1]}`;
+    const picPath = stripQueryAndHash(match[1]);
+    if (!picPath || /(\.\.|\\|%2e|%5c)/i.test(picPath)) return trimmed;
+    return `https://lain.bgm.tv/r/${width}/pic/${picPath}`;
   }
   return trimmed;
 }
@@ -193,7 +205,7 @@ export function normalizeBangumiImageUrl(
 /**
  * 解析封面最终渲染地址：
  * - 相对路径、data:、blob: 及非 lain.bgm.tv 外链原样直通
- * - lain.bgm.tv 地址先归一化为 /r/{width}/pic/...，并在配置了合法反代前缀时重写为反代路径
+ * - lain.bgm.tv 地址先剥离 query/hash 并归一化为 /r/{width}/pic/...，校验路径字符安全后在配置了合法反代前缀时重写为反代路径
  */
 export function resolveCoverSrc(
   src: string,
@@ -204,10 +216,12 @@ export function resolveCoverSrc(
   if (!trimmed || /^(?:data:|blob:)/i.test(trimmed)) return trimmed;
   const match = trimmed.match(LAIN_BGM_PIC_RE);
   if (!match) return trimmed;
-  const picPath = match[1];
-  if (picPath.includes('..')) return trimmed;
+  const picPath = stripQueryAndHash(match[1]);
+  if (!picPath || /(\.\.|\\|%2e|%5c)/i.test(picPath)) return trimmed;
+  const normalizedDirect = `https://lain.bgm.tv/r/${width}/pic/${picPath}`;
+  if (!isSafeBgmPicPath(picPath)) return normalizedDirect;
   const cleanPrefix = sanitizeImageProxyPrefix(imageProxyPrefix);
-  if (!cleanPrefix) return `https://lain.bgm.tv/r/${width}/pic/${picPath}`;
+  if (!cleanPrefix) return normalizedDirect;
   return `${cleanPrefix}/r/${width}/pic/${picPath}`;
 }
 

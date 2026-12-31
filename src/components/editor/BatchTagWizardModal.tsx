@@ -42,6 +42,8 @@ interface HistoryRecord {
   index: number;
   animeId: string;
   prevTags: string[] | undefined;
+  prevBangumiId?: number;
+  didSetBangumiId?: boolean;
   action: 'saved' | 'skipped';
 }
 
@@ -286,6 +288,7 @@ function BatchTagWizardSession({
   }, [draftTags]);
 
   const handleToggleTag = (tag: string) => {
+    if (autoRunning) return;
     setDraftTags((prev) => {
       if (prev.includes(tag)) {
         return prev.filter((item) => item !== tag);
@@ -296,7 +299,7 @@ function BatchTagWizardSession({
   };
 
   const handleAddCustomTags = () => {
-    if (draftTags.length >= MAX_TAGS) return;
+    if (autoRunning || draftTags.length >= MAX_TAGS) return;
     const parsed = parseTagList(tagInput);
     if (parsed.length === 0) return;
     setDraftTags((prev) => mergeTags(prev, parsed));
@@ -440,6 +443,8 @@ function BatchTagWizardSession({
               index: idx,
               animeId: entry.id,
               prevTags: cloneTagsSnapshot(anime.tags),
+              prevBangumiId: anime.bangumiId,
+              didSetBangumiId: Boolean(matchedBgmId),
               action: 'saved',
             },
           ]);
@@ -455,6 +460,8 @@ function BatchTagWizardSession({
               index: idx,
               animeId: entry.id,
               prevTags: cloneTagsSnapshot(anime.tags),
+              prevBangumiId: anime.bangumiId,
+              didSetBangumiId: Boolean(matchedBgmId),
               action: 'skipped',
             },
           ]);
@@ -526,10 +533,10 @@ function BatchTagWizardSession({
   };
 
   const handleSkip = () => {
-    if (autoRunning || !currentEntry || !currentAnime) return;
+    if (autoRunning || !currentEntry) return;
     resetSuggestions();
 
-    const prevTags = cloneTagsSnapshot(currentAnime.tags);
+    const prevTags = cloneTagsSnapshot(currentAnime?.tags);
     setHistory((prev) => [
       ...prev,
       {
@@ -554,9 +561,15 @@ function BatchTagWizardSession({
     setHistory((prev) => prev.slice(0, -1));
 
     if (last.action === 'saved') {
-      updateAnimeEntity(last.animeId, { tags: cloneTagsSnapshot(last.prevTags) });
+      updateAnimeEntity(last.animeId, {
+        tags: cloneTagsSnapshot(last.prevTags),
+        ...(last.didSetBangumiId ? { bangumiId: last.prevBangumiId } : {}),
+      });
       setSavedCount((prev) => Math.max(0, prev - 1));
     } else {
+      if (last.didSetBangumiId) {
+        updateAnimeEntity(last.animeId, { bangumiId: last.prevBangumiId });
+      }
       setSkippedCount((prev) => Math.max(0, prev - 1));
     }
 
@@ -850,8 +863,9 @@ function BatchTagWizardSession({
                         <button
                           key={tag}
                           type="button"
+                          disabled={autoRunning}
                           onClick={() => handleToggleTag(tag)}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold text-white transition-opacity hover:opacity-85"
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold text-white transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-50"
                           style={{ backgroundColor: 'var(--accent)' }}
                         >
                           <span>{tag}</span>
@@ -875,9 +889,10 @@ function BatchTagWizardSession({
                       <button
                         key={tag}
                         type="button"
+                        disabled={autoRunning}
                         onClick={() => handleToggleTag(tag)}
                         aria-pressed={selected}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition-all"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-50"
                         style={{
                           borderColor: selected ? 'var(--accent)' : 'var(--border-subtle)',
                           backgroundColor: selected ? 'var(--accent)' : 'transparent',
@@ -905,11 +920,12 @@ function BatchTagWizardSession({
                     id="batch-tag-custom-input"
                     type="text"
                     value={tagInput}
+                    disabled={autoRunning}
                     onChange={(event) => setTagInput(event.target.value)}
                     onKeyDown={handleCustomTagKeyDown}
                     placeholder="输入题材标签后回车或点击添加..."
                     aria-label="自定义标签"
-                    className="flex-1 rounded-xl border px-3 py-2 text-xs outline-none transition-colors focus:border-[var(--accent)]"
+                    className="flex-1 rounded-xl border px-3 py-2 text-xs outline-none transition-colors focus:border-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-50"
                     style={{
                       borderColor: 'var(--border-subtle)',
                       backgroundColor: 'var(--bg-surface-hover)',
@@ -919,7 +935,7 @@ function BatchTagWizardSession({
                   <button
                     type="button"
                     onClick={handleAddCustomTags}
-                    disabled={!tagInput.trim() || draftTags.length >= MAX_TAGS}
+                    disabled={autoRunning || !tagInput.trim() || draftTags.length >= MAX_TAGS}
                     className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-45"
                     style={{
                       borderColor: 'var(--accent)',
@@ -1012,9 +1028,10 @@ function BatchTagWizardSession({
                           <button
                             key={tag}
                             type="button"
+                            disabled={autoRunning}
                             onClick={() => handleToggleTag(tag)}
                             aria-pressed={adopted}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all"
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-50"
                             style={{
                               borderColor: adopted ? 'var(--accent)' : 'var(--border-subtle)',
                               backgroundColor: adopted
@@ -1032,6 +1049,27 @@ function BatchTagWizardSession({
                   </div>
                 )}
               </div>
+            </div>
+          ) : currentEntry ? (
+            <div
+              role="alert"
+              className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed px-6 py-10 text-center"
+              style={{ borderColor: 'var(--border-subtle)' }}
+            >
+              <p className="text-sm font-semibold">该队列条目已不在站内番剧库中</p>
+              <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                可能已在其他操作中被删除（ID：{currentEntry.id}）。可跳过此项继续后续打标。
+              </p>
+              <button
+                type="button"
+                onClick={handleSkip}
+                disabled={autoRunning}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>跳过 / 移除此项</span>
+              </button>
             </div>
           ) : null}
         </div>
@@ -1082,7 +1120,7 @@ function BatchTagWizardSession({
               <button
                 type="button"
                 onClick={handleSaveAndNext}
-                disabled={autoRunning}
+                disabled={autoRunning || !currentAnime}
                 className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
                 style={{ backgroundColor: 'var(--accent)' }}
               >

@@ -23,6 +23,22 @@ export function TopBar({
     useAppStore();
 
   const [localPreviewMode, setLocalPreviewMode] = useState<'light' | 'dark' | null>(null);
+  const [isDiscarding, setIsDiscarding] = useState(false);
+  const [discardError, setDiscardError] = useState<string | null>(null);
+
+  const handleDiscardDraft = async () => {
+    if (isDiscarding) return;
+    setIsDiscarding(true);
+    setDiscardError(null);
+    try {
+      const res = await discardDraft();
+      if (!res.ok) {
+        setDiscardError(res.error);
+      }
+    } finally {
+      setIsDiscarding(false);
+    }
+  };
 
   const effectiveMode: 'light' | 'dark' =
     themeMode ?? (isEditMode ? data.theme.mode : (localPreviewMode ?? data.theme.mode));
@@ -171,6 +187,14 @@ export function TopBar({
                     {draftSaveError}
                   </span>
                 )}
+                {discardError && (
+                  <span
+                    role="alert"
+                    className="rounded-md bg-rose-500/15 px-2 py-0.5 text-[11px] font-medium text-rose-600 dark:text-rose-300"
+                  >
+                    {discardError}
+                  </span>
+                )}
               </div>
 
               <div className="flex items-center gap-2">
@@ -187,15 +211,16 @@ export function TopBar({
                 )}
                 <button
                   type="button"
-                  onClick={discardDraft}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-medium transition-colors hover:opacity-80"
+                  disabled={isDiscarding}
+                  onClick={() => void handleDiscardDraft()}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-medium transition-colors hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
                   style={{
                     borderColor: 'var(--border-subtle)',
                     color: 'var(--text-primary)',
                   }}
                 >
                   <RotateCcw className="h-3 w-3" />
-                  <span>放弃草稿</span>
+                  <span>{isDiscarding ? '还原中…' : '放弃草稿'}</span>
                 </button>
               </div>
             </div>

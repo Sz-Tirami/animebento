@@ -3,13 +3,13 @@
 [简体中文](./README.md) | **English**
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-blue.svg)](./LICENSE)
-[![Version: v1.3.1](https://img.shields.io/badge/Version-v1.3.1-6366f1.svg)](https://github.com/Sz-Tirami/animebento/releases/tag/v1.3.1)
+[![Version: v1.3.2](https://img.shields.io/badge/Version-v1.3.2-6366f1.svg)](https://github.com/Sz-Tirami/animebento/releases/tag/v1.3.2)
 [![Deploy with Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?logo=vercel&logoColor=white)](https://vercel.com/new)
 [![Deploy to Cloudflare Pages](https://img.shields.io/badge/Deploy-Cloudflare%20Pages-F38020?logo=cloudflarepages&logoColor=white)](https://dash.cloudflare.com/?to=/:account/pages)
 
 AnimeBento is a purely static, data-driven anime profile ("ita-board") and ranking site. All content lives in a single [`public/data.json`](./public/data.json) file with no backend or database required. Fork the repo to launch on GitHub Pages, Cloudflare Pages, or Vercel in minutes and maintain your own anime homepage long-term.
 
-> Current version: **v1.3.1** (Data contract: `schemaVersion: 2`; v1.3 incremental spec in [`docs/DATA_CONTRACT_v1.3.md`](./docs/DATA_CONTRACT_v1.3.md); legacy `schemaVersion: 1` / v1.2 `data.json` files and browser `draft:v1` drafts remain seamlessly backward-compatible — no manual migration needed)
+> Current version: **v1.3.2** (Data contract: `schemaVersion: 2`; v1.3 incremental spec in [`docs/DATA_CONTRACT_v1.3.md`](./docs/DATA_CONTRACT_v1.3.md); legacy `schemaVersion: 1` / v1.2 `data.json` files and browser `draft:v1` drafts remain seamlessly backward-compatible — no manual migration needed)
 
 ---
 
@@ -34,7 +34,7 @@ AnimeBento is a purely static, data-driven anime profile ("ita-board") and ranki
 - **Anime Tier Wall Enhancements**: Added **exposed 1-line short reviews** (with hover `title` for full text), **review-only filter**, **show-year toggle**, and **in-tier sorting** (default / year descending / year ascending / name; drag-and-drop pauses automatically whenever filters or non-default sorting are active).
 - **Annual Watch Log (`annualWatchLog`, 8th Bento module)**: Separate from the annual timeline, archives multi-entry yearly viewing logs with optional season/month tags, tier rating, and review notes. Disabled by default so existing sites see zero visual change.
 - **Character Source-Work Auto-Detection (Single + Batch)**: Calls Bangumi `GET /v0/characters/{id}/subjects` (sorted by media type and character role), preferring exact `bangumiId` matching with name/alias fallback; available on individual character edit forms and via the batch wizard.
-- **Waline Guestbook Upgrade**: Explicitly passes `login: 'enable'` to Waline `init` so anonymous email comments and logged-in custom avatars/edit/delete coexist smoothly. Docs and the config modal highlight `GRAVATAR_STR=https://cravatar.cn/avatar/{{mail|md5}}` for reliable China avatars while keeping admin passwords and tokens strictly out of `data.json`.
+- **Waline Guestbook Upgrade**: Explicitly passes `login: 'enable'` to Waline `init` so anonymous email comments and logged-in custom avatars/edit/delete coexist smoothly. v1.3.1 adds a client-side image uploader that accepts raw images `<= 5MB` (rejects non-images/SVG, passes through GIFs `<= 34KB` when DataURL fits) and progressively compresses them to `<= 48KB` inline DataURLs to fit Waline's default `64KB` `TEXT` column (`wl_Comment.comment`). Docs and the config modal highlight `GRAVATAR_STR=https://cravatar.cn/avatar/{{mail|md5}}` for reliable China avatars while keeping admin passwords and tokens strictly out of `data.json`.
 - **Redesigned Frosted-Glass Bento Poster** (`src/utils/bentoPosterExport.ts`): Pure HTML5 Canvas 2D `1080px`-wide card layout with light/dark gradients, subtle dot matrix & glow orbs, four `28px`-rounded frosted-glass Bento cards (Hero + 4 stat tiles / Top tier showcase exposing 1-line `review` or `remark` / favorite character badges with mandatory head-safe `alignTop = true` / versioned watermark footer). Uses `resolveCoverSrc` to support both `imageProxyPrefix` and taint-free relative `covers/...` local images.
 
 ### Preserved v1.2 Capabilities
@@ -134,9 +134,13 @@ Expand the collapsed advanced push panel inside **Export / Publish** to commit `
   ```
 - **Runtime site data**: [`public/data.json`](./public/data.json) — fetched at runtime via a relative URL (`?v=__BUILD_TIME__`) rather than bundled into JS, so replacing the file updates the live site after rebuild.
 - **Starter demo data**: [`public/demo-data.json`](./public/demo-data.json) — minimal template for quick previews after forking.
-- **Migration script**: [`scripts/generate-initial-data.mjs`](./scripts/generate-initial-data.mjs) — standalone Node.js ESM script that deduplicates and migrates a root `initial-data.json` into `schemaVersion: 2` `public/data.json` (and regenerates `public/demo-data.json`):
+- **Legacy migration script (optional)**: [`scripts/generate-initial-data.mjs`](./scripts/generate-initial-data.mjs) — standalone Node.js ESM script. New fork users do not need to run it (edit directly in the browser via **DIY Edit**). To protect `public/data.json` and `public/demo-data.json`, explicit `--output <path>` is required with atomic writes:
   ```bash
-  node scripts/generate-initial-data.mjs
+  # Migrate a legacy flat initial-data.json into v1.3 schemaVersion: 2 JSON
+  node scripts/generate-initial-data.mjs --input ./initial-data.json --output ./data.migrated.json
+
+  # Generate a v1.3 starter template to a specified path
+  node scripts/generate-initial-data.mjs --demo-only --output ./demo-data.generated.json
   ```
 
 ---

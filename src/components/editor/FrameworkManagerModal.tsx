@@ -60,6 +60,26 @@ function removeDraftKey(record: Record<string, string>, key: string): Record<str
   return next;
 }
 
+function dedupeById<T>(items: readonly T[], getId: (item: T) => string): T[] {
+  const seen = new Set<string>();
+  const result: T[] = [];
+  for (const item of items) {
+    const id = getId(item);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    result.push(item);
+  }
+  return result;
+}
+
+function mergeUniqueById<T>(
+  existing: readonly T[],
+  incoming: readonly T[],
+  getId: (item: T) => string,
+): T[] {
+  return dedupeById([...existing, ...incoming], getId);
+}
+
 function FrameworkManagerSession({
   initialTab,
   onClose,
@@ -67,7 +87,7 @@ function FrameworkManagerSession({
   initialTab: 'anime' | 'character';
   onClose: () => void;
 }) {
-  const { data, setAnimeTierWallConfig, setCharacterWallConfig } = useAppStore();
+  const { data, updateData, setAnimeTierWallConfig, setCharacterWallConfig } = useAppStore();
   const [activeTab, setActiveTab] = useState<'anime' | 'character'>(initialTab);
   const [pendingDeleteTierId, setPendingDeleteTierId] = useState<string | null>(null);
   const [tierTransferTargetId, setTierTransferTargetId] = useState<string>('');
@@ -314,7 +334,8 @@ function FrameworkManagerSession({
 
   const handleRequestDeleteTier = (tier: AnimeTierGroup) => {
     if (tiers.length <= 1) return;
-    if (tier.entries.length === 0) {
+    const hasLinkedLogs = (data.annualWatchLogs ?? []).some((log) => log.tierId === tier.id);
+    if (tier.entries.length === 0 && !hasLinkedLogs) {
       setTierLabelDrafts((prev) => removeDraftKey(prev, tier.id));
       setTierSubtitleDrafts((prev) => removeDraftKey(prev, tier.id));
       setAnimeTierWallConfig((prev) => ({
@@ -334,21 +355,37 @@ function FrameworkManagerSession({
 
   const handleConfirmDeleteTier = (tier: AnimeTierGroup) => {
     if (tiers.length <= 1) return;
-    const validTarget = tiers.find((t) => t.id !== tier.id && t.id === tierTransferTargetId);
+    const liveOtherTiers = tiers.filter((t) => t.id !== tier.id);
+    const validTarget =
+      liveOtherTiers.find((t) => t.id === tierTransferTargetId) ?? liveOtherTiers[0];
     if (!validTarget) return;
 
-    setAnimeTierWallConfig((prev) => {
-      const source = prev.tiers.find((t) => t.id === tier.id);
-      if (!source || prev.tiers.length <= 1) return prev;
+    updateData((prev) => {
+      const source = prev.animeTierWall.tiers.find((t) => t.id === tier.id);
+      if (!source || prev.animeTierWall.tiers.length <= 1) return prev;
+      const otherTiers = prev.animeTierWall.tiers.filter((t) => t.id !== tier.id);
+      const target = otherTiers.find((t) => t.id === validTarget.id) ?? otherTiers[0];
+      if (!target) return prev;
+
+      const nextTiers = otherTiers.map((t) =>
+        t.id === target.id
+          ? {
+              ...t,
+              entries: mergeUniqueById(t.entries, source.entries, (entry) => entry.animeId),
+            }
+          : t,
+      );
+      const nextLogs = prev.annualWatchLogs?.map((log) =>
+        log.tierId === tier.id ? { ...log, tierId: target.id } : log,
+      );
+
       return {
         ...prev,
-        tiers: prev.tiers
-          .filter((t) => t.id !== tier.id)
-          .map((t) =>
-            t.id === validTarget.id
-              ? { ...t, entries: [...t.entries, ...source.entries] }
-              : t,
-          ),
+        animeTierWall: {
+          ...prev.animeTierWall,
+          tiers: nextTiers,
+        },
+        ...(nextLogs !== undefined ? { annualWatchLogs: nextLogs } : {}),
       };
     });
     setTierLabelDrafts((prev) => removeDraftKey(prev, tier.id));
@@ -362,26 +399,50 @@ function FrameworkManagerSession({
 
   const handleApplyPreset = (preset: AnimeTierFrameworkPreset) => {
     const totalBefore = tiers.reduce((sum, t) => sum + t.entries.length, 0);
-    setAnimeTierWallConfig((prev) => {
-      const oldTiers = prev.tiers;
+    updateData((prev) => {
+      const oldTiers = prev.animeTierWall.tiers;
       const targetCount = preset.tiers.length;
       const mappedTiers: AnimeTierGroup[] = preset.tiers.map((tpl, idx) => {
         if (idx < targetCount - 1) {
           return {
             ...tpl,
-            entries: oldTiers[idx] ? [...oldTiers[idx].entries] : [],
+            entries: dedupeById(
+              oldTiers[idx] ? oldTiers[idx].entries : [],
+              (entry) => entry.animeId,
+            ),
           };
         }
-        // 末档：合并所有下标 >= idx 的已有条目，严禁丢弃任何番剧
-        const overflowEntries = oldTiers.slice(idx).flatMap((t) => t.entries);
+        // 末档：合并所有下标 >= idx 的已有条目并按 animeId 去重，严禁丢弃任何番剧
+        const overflowEntries = dedupeById(
+          oldTiers.slice(idx).flatMap((t) => t.entries),
+          (entry) => entry.animeId,
+        );
         return {
           ...tpl,
           entries: overflowEntries,
         };
       });
+
+      const oldToNewTierId = new Map<string, string>();
+      oldTiers.forEach((oldTier, oldIndex) => {
+        const mappedIndex = Math.min(oldIndex, mappedTiers.length - 1);
+        oldToNewTierId.set(oldTier.id, mappedTiers[mappedIndex].id);
+      });
+
+      const nextLogs = prev.annualWatchLogs?.map((log) => {
+        const nextTierId = oldToNewTierId.get(log.tierId);
+        return nextTierId && nextTierId !== log.tierId
+          ? { ...log, tierId: nextTierId }
+          : log;
+      });
+
       return {
         ...prev,
-        tiers: mappedTiers,
+        animeTierWall: {
+          ...prev.animeTierWall,
+          tiers: mappedTiers,
+        },
+        ...(nextLogs !== undefined ? { annualWatchLogs: nextLogs } : {}),
       };
     });
     setTierLabelDrafts({});
@@ -457,23 +518,31 @@ function FrameworkManagerSession({
 
   const handleConfirmDeleteSection = (section: CharacterSectionGroup) => {
     if (sections.length <= 1) return;
-    const validTarget = sections.find(
-      (s) => s.id !== section.id && s.id === sectionTransferTargetId,
-    );
+    const liveOtherSections = sections.filter((s) => s.id !== section.id);
+    const validTarget =
+      liveOtherSections.find((s) => s.id === sectionTransferTargetId) ?? liveOtherSections[0];
     if (!validTarget) return;
 
     setCharacterWallConfig((prev) => {
       const source = prev.sections.find((s) => s.id === section.id);
       if (!source || prev.sections.length <= 1) return prev;
+      const otherSections = prev.sections.filter((s) => s.id !== section.id);
+      const target = otherSections.find((s) => s.id === validTarget.id) ?? otherSections[0];
+      if (!target) return prev;
       return {
         ...prev,
-        sections: prev.sections
-          .filter((s) => s.id !== section.id)
-          .map((s) =>
-            s.id === validTarget.id
-              ? { ...s, entries: [...s.entries, ...source.entries] }
-              : s,
-          ),
+        sections: otherSections.map((s) =>
+          s.id === target.id
+            ? {
+                ...s,
+                entries: mergeUniqueById(
+                  s.entries,
+                  source.entries,
+                  (entry) => entry.characterId,
+                ),
+              }
+            : s,
+        ),
       };
     });
     setSectionLabelDrafts((prev) => removeDraftKey(prev, section.id));
@@ -788,10 +857,19 @@ function FrameworkManagerSession({
                             aria-hidden="true"
                           />
                           <span className="font-medium text-amber-900 dark:text-amber-100">
-                            该档位内有 <strong>{tier.entries.length}</strong> 部番剧，请选择转移目标档位：
+                            该档位关联了 <strong>{tier.entries.length}</strong> 部番剧及{' '}
+                            <strong>
+                              {(data.annualWatchLogs ?? []).filter((log) => log.tierId === tier.id)
+                                .length}
+                            </strong>{' '}
+                            条年度追番记录，请选择转移目标档位：
                           </span>
                           <select
-                            value={tierTransferTargetId}
+                            value={
+                              otherTiers.some((t) => t.id === tierTransferTargetId)
+                                ? tierTransferTargetId
+                                : (otherTiers[0]?.id ?? '')
+                            }
                             aria-label={`选择 ${tier.label} 的转移目标档位`}
                             onChange={(event) => setTierTransferTargetId(event.target.value)}
                             className="rounded-lg border px-2 py-1 text-xs font-semibold focus:border-[var(--accent)] focus:outline-none"
@@ -1013,7 +1091,11 @@ function FrameworkManagerSession({
                           该分区内有 <strong>{section.entries.length}</strong> 位角色，请选择转移目标分区：
                         </span>
                         <select
-                          value={sectionTransferTargetId}
+                          value={
+                            otherSections.some((s) => s.id === sectionTransferTargetId)
+                              ? sectionTransferTargetId
+                              : (otherSections[0]?.id ?? '')
+                          }
                           aria-label={`选择 ${section.label} 的转移目标分区`}
                           onChange={(event) => setSectionTransferTargetId(event.target.value)}
                           className="rounded-lg border px-2 py-1 text-xs font-semibold focus:border-[var(--accent)] focus:outline-none"
